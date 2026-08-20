@@ -16,8 +16,15 @@ export async function submitProof(formData: FormData) {
     .limit(1);
   if (!session) redirect("/scan");
 
-  const seed = SEED_QUESTIONS.find((q) => q.question === session.seedQuestion);
-  const correct = seed?.proveOptions.find((o) => o.id === answer)?.correct === true;
+  // Graded against the options stored on the session, so a typed question and a curated one
+  // are checked the same way — and so the answer key never reaches the browser.
+  const options =
+    session.proveOptions ??
+    SEED_QUESTIONS.find(
+      (q) => q.id === session.seedQuestionId || q.question === session.seedQuestion,
+    )?.proveOptions;
+
+  const correct = options?.find((o) => o.id === answer)?.correct === true;
 
   // A wrong answer here is not a failure state. The repair steps still stand, and being
   // sent back to the fracture to walk them again is more use than a red cross.

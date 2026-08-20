@@ -142,6 +142,23 @@ no duplicate option text. That last set of checks is not tidiness — two distra
 embodying the same wrong idea means the learner's choice no longer identifies which idea
 they hold, and the repair lesson loses the thing it is written against.
 
+## What a session carries
+
+A session stores its question, the id of the curated question it came from when it came from
+one, and the four options the Prove screen will show. The last two exist because of the same
+mistake made twice.
+
+Prove matched a session to its question by comparing the *text*, which broke the moment the
+seeded questions were rewritten as LaTeX — every older scan started 404ing on its own final
+screen. And it only ever looked in the curated list, so a scan started by typing a question
+or photographing homework could never reach Prove at all: 100 of 108 sessions, and both of
+the entry points the product is actually built around.
+
+Curated questions keep hand-written options — this is the one answer in the product that
+must be right. Anything typed or photographed has them written once, on first visit, and
+stored, so a reload shows the same four in the same order rather than a fresh question
+wearing the old one's clothes.
+
 ## Scan state is replayed, not stored
 
 The engine is deterministic, so the same graph, learner grade and ordered observations

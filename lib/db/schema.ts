@@ -124,6 +124,22 @@ export const sessions = pgTable(
     targetNodeId: text("target_node_id").notNull(),
     /** Returned verbatim on the Prove screen. The same question, not a similar one. */
     seedQuestion: text("seed_question").notNull(),
+    /**
+     * Which curated question this came from, when it came from one.
+     *
+     * A stable key, not the text. Matching a session to its question by string equality
+     * broke the moment the seeded questions were rewritten as LaTeX — every older scan
+     * stopped being able to reach its own Prove screen.
+     */
+    seedQuestionId: text("seed_question_id"),
+    /**
+     * The multiple choice shown on Prove.
+     *
+     * Hand-written for curated questions; generated once for anything typed or
+     * photographed, then stored here. Without it, Prove was unreachable for every scan that
+     * did not start from one of five buttons — which is to say almost all of them.
+     */
+    proveOptions: jsonb("prove_options").$type<{ id: string; text: string; correct?: boolean }[]>(),
     learnerGrade: integer("learner_grade").notNull().default(12),
     status: text("status").$type<ScanStatus | "repairing" | "proved">().notNull(),
     rootNodeId: text("root_node_id"),

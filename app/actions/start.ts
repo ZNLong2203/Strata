@@ -191,6 +191,8 @@ export async function startFromSeedQuestion(formData: FormData) {
     subjectId: seed.subject,
     targetNodeId: seed.targetNodeId,
     seedQuestion: seed.question,
+    seedQuestionId: seed.id,
+    proveOptions: seed.proveOptions.map(({ id, text, correct }) => ({ id, text, correct })),
     learnerGrade: graph.nodes[seed.targetNodeId]?.typicalGrade ?? seed.grade,
     status: "scanning",
   });

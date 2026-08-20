@@ -8,6 +8,7 @@ import { replayScan } from "@/lib/session";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
 import { Sheet } from "@/components/Sheet";
 import { renderMath } from "@/lib/math";
+import { authorProveOptions } from "@/lib/content/prove-author";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,6 @@ export default async function ProveScreen({
   if (!scan) notFound();
 
   const { session, state, step } = scan;
-  const seed = SEED_QUESTIONS.find((q) => q.question === session.seedQuestion);
 
   const steps = await db
     .select()
@@ -51,7 +51,11 @@ export default async function ProveScreen({
     );
   }
 
-  if (!seed) notFound();
+  // Options come from the session, so a curated question and one the student typed reach
+  // this screen the same way. Older sessions predate the column and fall back to matching
+  // their id, then their text.
+  const options = await ensureProveOptions(session, root?.statement);
+  if (!options) return <Unprovable sessionId={sessionId} question={session.seedQuestion} />;
 
   return (
     <Sheet
@@ -72,9 +76,66 @@ export default async function ProveScreen({
         sessionId={sessionId}
         questionHtml={renderMath(session.seedQuestion)}
         isCode={session.subjectId === "cs"}
-        options={seed.proveOptions.map(({ id, text }) => ({ id, text, html: renderMath(text) }))}
+        options={options.map(({ id, text }) => ({ id, text, html: renderMath(text) }))}
         action={submitProof}
       />
+    </Sheet>
+  );
+}
+
+/**
+ * The four options for this session's question, whatever it came from.
+ *
+ * Curated questions carry hand-written options — the one place in the product where being
+ * right matters most, so they are not generated. Anything typed or photographed has them
+ * written once, here, and stored: a reload must show the same four in the same order.
+ */
+async function ensureProveOptions(
+  session: typeof schema.sessions.$inferSelect,
+  rootStatement?: string,
+): Promise<{ id: string; text: string; correct?: boolean }[] | null> {
+  if (session.proveOptions?.length) return session.proveOptions;
+
+  const curated =
+    SEED_QUESTIONS.find((q) => q.id === session.seedQuestionId) ??
+    SEED_QUESTIONS.find((q) => q.question === session.seedQuestion);
+
+  const options = curated
+    ? curated.proveOptions.map(({ id, text, correct }) => ({ id, text, correct }))
+    : await authorProveOptions({ question: session.seedQuestion, rootStatement }).catch(() => null);
+
+  if (!options) return null;
+
+  await db
+    .update(schema.sessions)
+    .set({ proveOptions: options, seedQuestionId: curated?.id ?? null })
+    .where(eq(schema.sessions.id, session.id));
+
+  return options;
+}
+
+/** Rare, and better said plainly than shown as a 404 on the last screen of the run. */
+function Unprovable({ sessionId, question }: { sessionId: string; question: string }) {
+  return (
+    <Sheet stage="prove" sessionId={sessionId} sheetRef="Prove">
+      <p className="label text-rust">Prove it</p>
+      <h1 className="display mt-4 text-2xl leading-snug font-semibold">
+        Here is the question you failed.
+      </h1>
+      <p
+        className="border-rust bg-paper-raised mt-6 border-l-4 py-4 pl-5 text-[19px] leading-relaxed"
+        dangerouslySetInnerHTML={{ __html: renderMath(question) }}
+      />
+      <p className="text-ink-mid mt-6 max-w-lg text-[16px] leading-relaxed">
+        Answer it on paper. We could not write the options for this one, and a guess between
+        four invented answers would prove less than working it through yourself.
+      </p>
+      <Link
+        href="/scan"
+        className="display border-rule bg-rule text-paper hover:bg-rust mt-8 w-fit border-2 px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors"
+      >
+        Scan another question
+      </Link>
     </Sheet>
   );
 }
