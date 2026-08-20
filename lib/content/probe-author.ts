@@ -6,7 +6,7 @@ import {
   type GeneratedProbe,
   type GeneratedShortProbe,
 } from "./schemas";
-import { validateProbe, type ProbeIssue } from "./validate";
+import { normaliseProbe, validateProbe, type ProbeIssue } from "./validate";
 import type { ProbeFormat, SkillGraph } from "@/lib/scan-engine/types";
 
 /**
@@ -109,8 +109,8 @@ List every spelling and form that should count as correct.${nudge}`,
   const options = Math.min(4, node.misconceptions.length + 1);
 
   let issues: ProbeIssue[] = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const probe = await structured({
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const raw = await structured({
       system: SYSTEM,
       user: `${context}
 
@@ -121,12 +121,13 @@ twice.${nudge}${attempt > 0 ? `\n\nYour previous attempt was rejected: ${describ
       schema: GeneratedProbeSchema,
     });
 
+    const probe = normaliseProbe(raw);
     issues = validateProbe(node, probe);
     if (issues.length === 0) return { format: "mcq", probe, optionCount: probe.choices.length };
   }
 
   throw new ContentUnavailable(
-    `probe for ${nodeId} failed validation twice: ${describe(issues)}`,
+    `probe for ${nodeId} failed validation three times: ${describe(issues)}`,
   );
 }
 

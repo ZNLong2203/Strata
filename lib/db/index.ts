@@ -1,3 +1,10 @@
+/**
+ * Server-side only. Deliberately not guarded with `server-only`: this module and the two
+ * built on top of it (`lib/session`, `lib/probes`) have two legitimate consumers — the
+ * Next server runtime and the maintenance scripts under `scripts/` — and that guard is a
+ * bundler assertion that throws under plain Node, which would break seeding and the
+ * end-to-end harness. Nothing under `components/` imports any of them.
+ */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";

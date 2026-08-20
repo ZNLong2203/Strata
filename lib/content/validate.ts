@@ -18,6 +18,26 @@ export type ProbeIssue =
  * same wrong idea, the learner's choice stops identifying which idea they hold, and the
  * repair lesson loses the thing it is written against.
  */
+/**
+ * Constrained decoding fills optional fields far more readily than it omits them, so the
+ * correct option frequently arrives tagged `"none"` or `""` rather than untagged. Treat
+ * those as absent before judging the probe — rejecting a perfectly good question over a
+ * sentinel string wastes a generation and, at seed time, silently leaves nodes uncovered.
+ */
+const SENTINELS = new Set(["", "none", "null", "n/a", "na", "correct", "undefined"]);
+
+export function normaliseProbe(probe: GeneratedProbe): GeneratedProbe {
+  return {
+    ...probe,
+    choices: probe.choices.map((choice) => {
+      const id = choice.misconceptionId?.trim().toLowerCase();
+      return id === undefined || SENTINELS.has(id)
+        ? { id: choice.id, text: choice.text }
+        : choice;
+    }),
+  };
+}
+
 export function validateProbe(node: SkillNode, probe: GeneratedProbe): ProbeIssue[] {
   const issues: ProbeIssue[] = [];
   const known = new Set(node.misconceptions.map((m) => m.id));

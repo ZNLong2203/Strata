@@ -1,0 +1,105 @@
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { authorProbe } from "@/lib/content/probe-author";
+import { ContentUnavailable } from "@/lib/content/client";
+import { getGraph } from "@/lib/graphs";
+import type { ProbeFormat } from "@/lib/scan-engine/types";
+
+export type PresentableProbe = {
+  id: string;
+  nodeId: string;
+  format: ProbeFormat;
+  prompt: string;
+  choices?: { id: string; text: string; misconceptionId?: string }[];
+  answerId?: string;
+  acceptable?: string[];
+};
+
+/**
+ * Fetch a probe, authoring one only if the database has none.
+ *
+ * Order matters. Reviewed probes come first, which is what keeps the demo path free of
+ * model calls: every seeded node already has one stored, so a scan on a seeded subject
+ * never reaches the authoring branch. Authoring exists to widen subject coverage, not to
+ * serve the common case — and if it fails, the caller gets a clear failure rather than a
+ * half-formed question.
+ */
+export async function getProbe(
+  nodeId: string,
+  format: ProbeFormat,
+  subject = "math",
+): Promise<PresentableProbe> {
+  const [stored] = await db
+    .select()
+    .from(schema.probes)
+    .where(and(eq(schema.probes.nodeId, nodeId), eq(schema.probes.format, format)))
+    .limit(1);
+
+  if (stored) {
+    return {
+      id: stored.id,
+      nodeId: stored.nodeId,
+      format: stored.format,
+      prompt: stored.prompt,
+      choices: stored.choices ?? undefined,
+      answerId: stored.answerId ?? undefined,
+      acceptable: stored.acceptable ?? undefined,
+    };
+  }
+
+  // Fall back to the other format before authoring — a stored multiple-choice probe is
+  // better than a freshly generated short-answer one, even though it guesses more.
+  const [alternate] = await db
+    .select()
+    .from(schema.probes)
+    .where(eq(schema.probes.nodeId, nodeId))
+    .limit(1);
+
+  if (alternate) {
+    return {
+      id: alternate.id,
+      nodeId: alternate.nodeId,
+      format: alternate.format,
+      prompt: alternate.prompt,
+      choices: alternate.choices ?? undefined,
+      answerId: alternate.answerId ?? undefined,
+      acceptable: alternate.acceptable ?? undefined,
+    };
+  }
+
+  if (process.env.STRATA_OFFLINE === "1") {
+    throw new ContentUnavailable(`no stored probe for ${nodeId} and offline mode is on`);
+  }
+
+  const authored = await authorProbe({ graph: getGraph(subject), nodeId, format });
+  const id = `${nodeId}--${format}--live`;
+
+  if (authored.format === "mcq") {
+    await db
+      .insert(schema.probes)
+      .values({
+        id,
+        nodeId,
+        format: "mcq",
+        prompt: authored.probe.prompt,
+        choices: authored.probe.choices,
+        answerId: authored.probe.answerId,
+        reviewed: false,
+      })
+      .onConflictDoNothing();
+    return { id, nodeId, format: "mcq", ...authored.probe };
+  }
+
+  const acceptable = authored.probe.acceptable.map((a) => a.trim().toLowerCase());
+  await db
+    .insert(schema.probes)
+    .values({ id, nodeId, format: "short", prompt: authored.probe.prompt, acceptable, reviewed: false })
+    .onConflictDoNothing();
+  return { id, nodeId, format: "short", prompt: authored.probe.prompt, acceptable };
+}
+
+/** Which nodes already have a stored probe — feeds probe quality in the selector. */
+export async function probeCoverage(): Promise<Set<string>> {
+  const rows = await db.select({ nodeId: schema.probes.nodeId }).from(schema.probes);
+  return new Set(rows.map((r) => r.nodeId));
+}

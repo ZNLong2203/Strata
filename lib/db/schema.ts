@@ -97,6 +97,8 @@ export const observations = pgTable(
     nodeId: text("node_id").notNull(),
     probeId: text("probe_id").notNull(),
     correct: boolean("correct").notNull(),
+    /** How many options the learner chose between. The guess rate is 1/n, not a constant. */
+    optionCount: integer("option_count"),
     /**
      * The most important column here. It turns "you were wrong" into "you were wrong in
      * this particular way", and the repair lesson is written against it — so two learners

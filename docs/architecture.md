@@ -57,7 +57,7 @@ app/
   scan/[sessionId]/fracture/     the result
   scan/[sessionId]/repair/       rebuild, bottom-up
   scan/[sessionId]/prove/        the original question, again
-  actions/                       server actions
+  actions/scan.ts                server actions — answers are graded here, never in the browser
 lib/
   scan-engine/                   deterministic core (unit tested)
   content/                       model calls, guarded
@@ -120,6 +120,21 @@ exactly one correct option, every distractor tagged with a *distinct* known misc
 no duplicate option text. That last set of checks is not tidiness — two distractors
 embodying the same wrong idea means the learner's choice no longer identifies which idea
 they hold, and the repair lesson loses the thing it is written against.
+
+## Scan state is replayed, not stored
+
+The engine is deterministic, so the same graph, learner grade and ordered observations
+always reproduce the same beliefs, the same posterior and the same next question. A scan
+therefore persists nothing but its observations — eight rows — and `replayScan` folds them
+back through `startScan`.
+
+Storing a serialised belief state per step would be more code and one more thing to get
+wrong: the snapshot and the engine's own idea of the state drift apart the moment the
+model changes, and the bug surfaces as a diagnosis that silently stops matching its own
+explanation. Replay cannot drift, because there is only ever one source of truth.
+
+Answers are graded on the server. The correct option never reaches the browser — otherwise
+anyone reading the page source is grading their own diagnosis.
 
 ## Running locally
 
