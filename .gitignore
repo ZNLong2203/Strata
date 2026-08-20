@@ -1,0 +1,63 @@
+# ─────────────────────────────────────────────────────────────
+#  PRIVATE — never pushed. Repo goes public; these do not.
+# ─────────────────────────────────────────────────────────────
+/private/
+*.private.md
+/scratch/
+/notes/
+
+# ─── Secrets ─────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ─── Dependencies ────────────────────────────────────────────
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+!.yarn/versions
+
+# ─── Build output ────────────────────────────────────────────
+/.next/
+/out/
+/build
+/dist
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Test / coverage ─────────────────────────────────────────
+/coverage
+/.nyc_output
+/test-results
+/playwright-report
+
+# ─── Tooling caches ──────────────────────────────────────────
+.eslintcache
+.turbo
+.vercel
+.swc/
+.drizzle/meta/_journal.json.bak
+
+# ─── Editor / OS ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# ─── Logs ────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# ─── Media working files (video edit, raw captures) ──────────
+/media/raw/
+*.mp4
+*.mov
+!/public/**/*.mp4
