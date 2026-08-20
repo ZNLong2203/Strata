@@ -93,12 +93,25 @@ P(Cᵥ | wrong)   = ────────────────────
 
 | parameter | value | note |
 |---|---|---|
-| `G` guess | `0.25` MCQ · `0.05` short answer | why confirming probes are short answer |
+| `G` guess | `1/n` for an n-option probe · `0.05` short answer · `0.01` declined | see below |
 | `S` slip | `0.10` | |
 | `P(T)` learn | **`0` while diagnosing**, `0.35` while repairing | see below |
 | `κ` lift | `0.7` | confirmation travels far — see asymmetry below |
 | `λ` blame | `0.25`, decaying `0.35` per hop | doubt travels barely at all |
 | `P(L₀)` prior | `clamp(0.55 + 0.05·(learnerGrade − typicalGrade), 0.35, 0.92)` | older material is likelier held |
+
+**The guess rate is measured, not assumed.** It is a property of the question actually
+asked: a three-option probe leaks a third, not a quarter, and the belief update divides by
+that number. Nodes with only two documented misconceptions can only support three honest
+options, so assuming 0.25 there quietly overstates how much a correct answer proves.
+
+**"I don't know" is its own observation.** A learner who says so rather than picking is read
+at a guess rate of 0.01 and a slip rate of 0.02 — near-certain in both directions. It is
+stronger evidence than a wrong answer, because a wrong multiple-choice answer is consistent
+with a quarter-chance guess that missed, whereas nobody declines to guess about an idea they
+hold. Measured on a live scan, declining moves P(hold) to 0.26 where a wrong pick moves it
+to 0.48. Without the option, the only honest move on a screen that hides right-or-wrong is
+to guess, which puts noise into the one place the diagnosis cannot afford it.
 
 **On `P(T) = 0` during diagnosis.** Standard BKT assumes a learner may acquire the skill
 at each opportunity. During diagnosis that assumption is actively harmful: a non-zero

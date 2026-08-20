@@ -52,23 +52,56 @@ true rather than rhetorical.
 ```
 app/
   page.tsx                       landing
-  scan/page.tsx                  seed a failed question
+  scan/page.tsx                  three ways in: photo, typed, or a curated question
   scan/[sessionId]/page.tsx      the drill
   scan/[sessionId]/fracture/     the result
   scan/[sessionId]/repair/       rebuild, bottom-up
   scan/[sessionId]/prove/        the original question, again
-  actions/scan.ts                server actions — answers are graded here, never in the browser
+  scan/[sessionId]/map/          the technical view — the only place the graph appears
+  teacher/                       one cohort's fractures on a single cross-section
+  api/health/                    what this deployment can actually do
+  actions/                       server actions — grading and authoring happen here
 lib/
-  scan-engine/                   deterministic core (unit tested)
-  content/                       model calls, guarded
-  sims/                          interactive repair components
+  scan-engine/                   deterministic core (unit tested, no network)
+  content/
+    client.ts                    the one model call, with schema, retries and accounting
+    locate.ts                    question → subject → node, or grow the graph
+    graph-synth.ts               build or extend a prerequisite DAG, behind three guards
+    probe-author.ts              questions that isolate one node
+    lesson-author.ts             repair steps aimed at the misconception revealed
+    prove-author.ts              the four options on the closing screen
+    read-homework.ts             read a photo of marked work
+    validate.ts                  guards against generated output
+  math.ts                        typesetting, server-side
+  sims/                          the hand-built simulation catalogue
   db/                            Drizzle schema + client
 data/seed/                       committed graphs — the demo path reads these
 components/
-  DrillGauge.tsx                 the depth gauge
+  Sheet.tsx                      the frame every screen sits in
+  DrillGauge.tsx                 the core log
   DamageChain.tsx                the fracture result
+  Typeset.tsx                    any model-authored string, with its maths rendered
+  sims/                          FractionBar · NumberLine · StackFrames · NameBinding
+scripts/                         seeding, authoring and verification — see below
 docs/
 ```
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run seed [subject]` | Load the reviewed graphs and author a probe for every node |
+| `npm run seed:classroom` | Scan a demo cohort through the real engine. No model calls |
+| `npm run sim:scan <subject> [node]` | Drive the engine against a simulated learner |
+| `npm run verify:offline` | Prove the diagnosis runs with the model unreachable |
+| `npm run spend` | Where the model calls went, by day and by kind |
+| `npx tsx scripts/enrich-seed.ts <subject>` | One-off: bring every node to three misconceptions |
+| `npx tsx scripts/rate-fragility.ts <subject>` | One-off: rank concepts by how silently they fail |
+| `npx tsx scripts/retypeset.ts [--write]` | One-off: convert stored probes to typeset maths |
+
+The last three are authoring passes, not part of running the app. They are kept because
+regenerating content is the expensive operation and each documents a decision — how
+misconceptions were sourced, how fragility was ranked, how the maths was recovered.
 
 ## Model calls
 
@@ -107,6 +140,22 @@ calls or the provider's implicit prefix cache never hits — session ids and tim
 belong in `user`. And effort is matched to the work: probe authoring runs fast because a
 learner is watching a spinner, graph synthesis runs on the reasoning model because it is
 hard and happens offline during seeding.
+
+## Growing the graph
+
+A typed or photographed question is classified, then matched against the graph by embedding.
+Three outcomes:
+
+| | |
+|---|---|
+| **matched** | The skill is already on a graph. Two to four seconds, no synthesis |
+| **extended** | The subject is covered but this skill is not. The graph grows upward to reach it and the extension is written back — about ten seconds, once, ever |
+| **declined** | Outside mathematics and computer science, or not schoolwork at all |
+
+The graph compounds: the first person to ask about determinants pays for the extension, and
+everyone after them gets it instantly. Extension runs on the fast model — measured head to
+head against the reasoning model on the same task, both produced the same three nodes, the
+same anchoring into the existing graph and the same valid topology, in 6 seconds against 58.
 
 ### Locating a typed question
 

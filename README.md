@@ -149,10 +149,18 @@ npm run dev
 ```
 
 ```bash
-npm test                        # scan-engine suite — no database, no API key required
+npm test                          # 44 tests — no database, no API key required
 npm run sim:scan math reciprocal  # drive the engine against a simulated learner
-npm run verify:offline          # prove the diagnosis runs with the model unreachable
+npm run verify:offline            # prove the diagnosis runs with the model unreachable
+npm run spend                     # where the model calls went, by day and by kind
+npm run seed                      # load the reviewed graphs and author their probes
+npm run seed:classroom            # scan a demo cohort for /teacher. No model calls
 ```
+
+The suite covers three things and needs nothing external for any of them: the scan engine
+(belief network, probe selection, repair planning), the guards that stand between generated
+output and the diagnosis, and the typesetting — including that text around an expression is
+escaped and that `\href` cannot become a link, because these strings are written by a model.
 
 The deterministic core is testable in complete isolation. That is not an accident — the
 accuracy figures above come from `npm test`, which plants a known gap, answers with the
