@@ -52,7 +52,7 @@ export default async function ProveScreen({
   if (!seed) notFound();
 
   return (
-    <Sheet stage="prove" sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}>
+    <Sheet stage="prove" sessionId={sessionId} sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}>
       <p className="label text-rust">Prove it</p>
       <h1 className="display mt-4 text-2xl leading-snug font-semibold sm:text-[1.9rem]">
         The question you failed at the start. Same question.

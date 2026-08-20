@@ -1,10 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const DESCRIPTION =
+  "Strata is a learning diagnostic. When you get a question wrong it does not explain that question — it drills backwards through the prerequisite graph beneath it to find the concept that actually broke, usually years earlier.";
+
 export const metadata: Metadata = {
-  title: "Strata — every wrong answer has a birthday",
-  description:
-    "Strata finds the concept that actually broke — usually years before the question you just got wrong.",
+  title: {
+    default: "Strata — every wrong answer has a birthday",
+    template: "%s · Strata",
+  },
+  description: DESCRIPTION,
+  applicationName: "Strata",
+  openGraph: {
+    title: "Strata — every wrong answer has a birthday",
+    description: DESCRIPTION,
+    type: "website",
+    siteName: "Strata",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Strata — every wrong answer has a birthday",
+    description: DESCRIPTION,
+  },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

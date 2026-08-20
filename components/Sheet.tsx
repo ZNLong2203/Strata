@@ -24,6 +24,7 @@ export function Sheet({
   sheetRef,
   subject,
   wide,
+  sessionId,
   children,
 }: {
   /** Omitted on the landing and seed screens, which are not part of the run. */
@@ -32,6 +33,8 @@ export function Sheet({
   sheetRef?: string;
   subject?: string;
   wide?: boolean;
+  /** Enables the two exits a run needs: the machinery, and the way out. */
+  sessionId?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -43,16 +46,43 @@ export function Sheet({
       >
         <RegistrationMarks />
 
-        <header className="border-rule flex items-baseline justify-between gap-4 border-b px-5 py-3 sm:px-8">
+        {/*
+          No navigation bar. This is a linear run — scan, fracture, repair, prove — and
+          there is nowhere else to be during it; a nav would compete with the question,
+          which has to be the only thing on screen. What a run does need is two exits, and
+          they live in the title block where they stay out of the way: a look at the
+          machinery for anyone curious enough to want it, and a way to abandon and start
+          over.
+        */}
+        <header className="border-rule flex items-center justify-between gap-4 border-b px-5 py-3 sm:px-8">
           <Link
             href="/"
             className="display text-[15px] font-bold tracking-[0.2em] uppercase transition-opacity hover:opacity-60"
           >
             Strata
           </Link>
-          <p className="label text-ink-faint text-right">
-            {[subject, sheetRef].filter(Boolean).join(" · ")}
-          </p>
+
+          <div className="flex items-center gap-4">
+            {sessionId && (
+              <Link
+                href={`/scan/${sessionId}/map`}
+                className="label text-ink-faint hover:text-rust hidden transition-colors sm:inline"
+              >
+                Technical view
+              </Link>
+            )}
+            {sessionId && (
+              <Link
+                href="/scan"
+                className="label text-ink-faint hover:text-rust transition-colors"
+              >
+                Start over
+              </Link>
+            )}
+            <p className="label text-ink-faint text-right">
+              {[subject, sheetRef].filter(Boolean).join(" · ")}
+            </p>
+          </div>
         </header>
 
         <main className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12">
@@ -75,13 +105,13 @@ function StageStrip({ current }: { current: Stage }) {
 
   return (
     <nav className="border-rule border-t px-5 py-3 sm:px-8" aria-label="Progress">
-      <ol className="flex items-center gap-0">
+      <ol className="flex items-center gap-x-3 gap-y-1 max-sm:flex-wrap">
         {STAGES.map((s, i) => {
           const done = i < index;
           const active = i === index;
 
           return (
-            <li key={s.key} className="flex flex-1 items-center gap-2 last:flex-none">
+            <li key={s.key} className="flex items-center gap-2 sm:flex-1 sm:last:flex-none">
               <span
                 className={`label flex items-center gap-1.5 whitespace-nowrap ${
                   active ? "text-rust" : done ? "text-ink" : "text-ink-faint"
@@ -98,7 +128,7 @@ function StageStrip({ current }: { current: Stage }) {
               {i < STAGES.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className={`h-px flex-1 ${done ? "bg-ink" : "bg-hairline"}`}
+                  className={`h-px flex-1 max-sm:hidden ${done ? "bg-ink" : "bg-hairline"}`}
                 />
               )}
             </li>

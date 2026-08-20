@@ -33,6 +33,7 @@ export default async function FractureScreen({
     <Sheet
       stage="fracture"
       wide
+      sessionId={sessionId}
       subject={SUBJECT_LABELS[session.subjectId]}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >

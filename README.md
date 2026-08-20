@@ -94,8 +94,12 @@ through the real gap either way.
 > **Turn the language model off and the diagnosis still runs.** With graphs and probes
 > cached, the belief network, probe selection, root search and repair planning are pure
 > TypeScript needing no network at all. `lib/scan-engine/` does not import from
-> `lib/content/`, and a lint rule enforces it. The model widens subject coverage — it is
-> not the product.
+> `lib/content/`. The model widens subject coverage — it is not the product.
+>
+> That is checked rather than asserted: `npm run verify:offline` deletes the API key from
+> the process, forces offline mode, and drives a full scan on both subjects, failing if a
+> single question had to be authored live. Both currently locate their planted gap exactly,
+> in five questions, with zero live authoring.
 
 Full detail, including the BKT parameters and why the learning rate is pinned to zero
 during diagnosis: **[docs/algorithms.md](docs/algorithms.md)**.
@@ -119,8 +123,9 @@ npm run dev
 ```
 
 ```bash
-npm test                       # scan-engine suite — no database, no API key required
-npm run sim:scan -- reciprocal # drive the engine against a simulated learner
+npm test                        # scan-engine suite — no database, no API key required
+npm run sim:scan math reciprocal  # drive the engine against a simulated learner
+npm run verify:offline          # prove the diagnosis runs with the model unreachable
 ```
 
 The deterministic core is testable in complete isolation. That is not an accident — the

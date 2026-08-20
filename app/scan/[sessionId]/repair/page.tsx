@@ -50,6 +50,7 @@ export default async function RepairScreen({
     <Sheet
       stage="repair"
       wide
+      sessionId={sessionId}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >
       <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">

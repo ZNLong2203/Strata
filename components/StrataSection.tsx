@@ -20,7 +20,14 @@ const BEDS = [
   { grade: 4, fill: "var(--color-bed-4)", height: 44 },
 ];
 
-export function StrataSection({ className }: { className?: string }) {
+export function StrataSection({
+  className,
+  horizontal,
+}: {
+  className?: string;
+  /** Beds run left-to-right instead of top-to-bottom, for narrow screens. */
+  horizontal?: boolean;
+}) {
   const total = BEDS.reduce((sum, bed) => sum + bed.height, 0);
   let cursor = 0;
   const rows = BEDS.map((bed) => {
@@ -39,8 +46,15 @@ export function StrataSection({ className }: { className?: string }) {
     L 149 0`;
 
   return (
-    <figure className={`m-0 ${className ?? ""}`} aria-label="Stratigraphic cross-section with a fault reaching the surface">
-      <svg viewBox={`0 0 300 ${total}`} className="h-full w-full" preserveAspectRatio="none">
+    <figure
+      className={`m-0 ${className ?? ""}`}
+      aria-label="Stratigraphic cross-section with a fault reaching the surface"
+    >
+      <svg
+        viewBox={`0 0 300 ${total}`}
+        className={`h-full w-full ${horizontal ? "-rotate-90" : ""}`}
+        preserveAspectRatio="none"
+      >
         {rows.map((bed) => (
           <rect
             key={bed.grade}

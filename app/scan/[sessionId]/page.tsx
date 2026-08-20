@@ -39,6 +39,7 @@ export default async function ScanScreen({
     <Sheet
       stage="scan"
       wide
+      sessionId={sessionId}
       subject={SUBJECT_LABELS[session.subjectId]}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >

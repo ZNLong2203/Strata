@@ -45,6 +45,10 @@ export default function Landing() {
           <StrataScale className="py-[2px]" />
           <StrataSection className="border-rule w-40 border-2" />
         </div>
+
+        {/* The section is the one image that explains the product, so phones get it too —
+            laid on its side, with the fault reaching the right-hand edge instead of the top. */}
+        <StrataSection horizontal className="border-rule h-24 w-full border-2 lg:hidden" />
       </div>
 
       <div className="border-hairline mt-12 grid gap-6 border-t pt-7 sm:grid-cols-3">
