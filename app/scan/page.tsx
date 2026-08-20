@@ -1,4 +1,9 @@
-import { startFromPhoto, startFromSeedQuestion, startFromText } from "@/app/actions/start";
+import {
+  startFromPhoto,
+  startFromSample,
+  startFromSeedQuestion,
+  startFromText,
+} from "@/app/actions/start";
 import { StartForms } from "@/components/StartForms";
 import { Sheet } from "@/components/Sheet";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
@@ -42,7 +47,11 @@ export default function SeedScreen() {
         anything from arithmetic to calculus, or any programming question.
       </p>
 
-      <StartForms photoAction={startFromPhoto} textAction={startFromText} />
+      <StartForms
+        photoAction={startFromPhoto}
+        textAction={startFromText}
+        sampleAction={startFromSample}
+      />
 
       <p className="label text-ink-faint mt-10">C · Or start from one of these</p>
 

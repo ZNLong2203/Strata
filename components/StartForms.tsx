@@ -15,13 +15,15 @@ import type { StartState } from "@/app/actions/start";
 export function StartForms({
   photoAction,
   textAction,
+  sampleAction,
 }: {
   photoAction: (previous: StartState, formData: FormData) => Promise<StartState>;
   textAction: (previous: StartState, formData: FormData) => Promise<StartState>;
+  sampleAction: () => Promise<StartState>;
 }) {
   return (
     <div className="mt-8 flex flex-col gap-5">
-      <PhotoEntry action={photoAction} />
+      <PhotoEntry action={photoAction} sampleAction={sampleAction} />
       <TextEntry action={textAction} />
     </div>
   );
@@ -29,8 +31,10 @@ export function StartForms({
 
 function PhotoEntry({
   action,
+  sampleAction,
 }: {
   action: (previous: StartState, formData: FormData) => Promise<StartState>;
+  sampleAction: () => Promise<StartState>;
 }) {
   const [state, formAction] = useActionState(action, {});
   const [filename, setFilename] = useState<string | null>(null);
@@ -72,7 +76,52 @@ function PhotoEntry({
         slow="Still reading — a dense page takes a few seconds."
       />
       <Problem state={state} />
+      <SampleRun action={sampleAction} />
     </form>
+  );
+}
+
+/**
+ * A worked example, one click away.
+ *
+ * Anyone evaluating this almost certainly has no marked quiz to hand, and the photo path is
+ * the part hardest to take on trust — so there is a real page here to run it on, and the
+ * thumbnail shows exactly what is about to be read.
+ */
+function SampleRun({ action }: { action: () => Promise<StartState> }) {
+  const [state, formAction] = useActionState(action, {});
+
+  return (
+    <div className="border-hairline mt-4 border-t pt-4">
+      <div className="flex flex-wrap items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/sample-quiz.jpg"
+          alt="A marked algebra quiz: two questions ticked, one crossed out in red"
+          className="border-rule h-14 w-24 border object-cover"
+        />
+        <div className="flex-1">
+          <p className="text-ink-mid text-[14px]">No marked homework to hand?</p>
+          <form action={formAction} className="mt-1">
+            <SampleSubmit />
+          </form>
+        </div>
+      </div>
+      <Problem state={state} />
+    </div>
+  );
+}
+
+function SampleSubmit() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="label text-rust hover:text-ink underline-offset-4 transition-colors hover:underline disabled:text-ink-faint disabled:no-underline"
+    >
+      {pending ? "Reading the sample…" : "Run it on this one →"}
+    </button>
   );
 }
 

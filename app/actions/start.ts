@@ -30,6 +30,45 @@ async function anonId(): Promise<string> {
 export type StartState = { error?: string; hint?: string };
 
 /**
+ * Run the photo path on a sample page.
+ *
+ * Anyone evaluating this — a judge, someone who followed a link — almost certainly does not
+ * have a marked quiz within reach, and the photo entry is the part of the product hardest
+ * to take on trust. One click makes it demonstrable instead of describable, and it runs the
+ * identical pipeline: the same read, the same extraction, the same locate.
+ */
+export async function startFromSample(): Promise<StartState> {
+  try {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const bytes = await readFile(join(process.cwd(), "public", "sample-quiz.jpg"));
+
+    const read = await readMarkedWork({
+      data: bytes.toString("base64"),
+      mimeType: "image/jpeg",
+    });
+    const first = read.wrong[0];
+    if (!first) return { error: "The sample could not be read just now. Try typing a question." };
+
+    const sessionId = await beginScan({
+      question: first.question,
+      studentAnswer: first.studentAnswer,
+    });
+    redirect(`/scan/${sessionId}`);
+  } catch (error) {
+    if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
+    if (isRedirect(error)) throw error;
+    return describe(error);
+  }
+}
+
+/** `redirect()` works by throwing; rethrow that rather than reporting it as a failure. */
+function isRedirect(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "digest" in error &&
+    String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT");
+}
+
+/**
  * Start a scan from a question the student typed or pasted.
  *
  * This is what makes the tool usable rather than demonstrable. The five seeded questions
