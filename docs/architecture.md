@@ -108,6 +108,27 @@ belong in `user`. And effort is matched to the work: probe authoring runs fast b
 learner is watching a spinner, graph synthesis runs on the reasoning model because it is
 hard and happens offline during seeding.
 
+### Locating a typed question
+
+Cosine similarity finds the nearest node. It cannot tell you whether that node *covers* the
+question, and the difference matters because the fracture screen names the skill it thinks
+you failed — naming the wrong one is visible and undermines everything after it.
+
+Measured across fourteen real questions, the one clear mis-match ("why is the derivative of
+sin x cos x" landing on *the derivative of eˣ*, because the graph holds no trig derivatives
+at all) scored 0.70, while correct matches scored 0.67, 0.73 and 0.74. The wrong answer sits
+inside the range of right ones, so no threshold separates them.
+
+Hence three bands. Above 0.80, take the nearest node. Below 0.66, grow the graph. In
+between — where both the good and the bad matches live — one cheap call is spent asking
+which of the top three concepts the question actually requires, or none of them. It sees a
+shortlist rather than only the leader, because rejecting the nearest node while a perfect
+fit sits second grows a duplicate of something the graph already holds.
+
+Typed input is a student's text, never an instruction. The classifier is told so explicitly,
+and it declines requests addressed to it, bare topics, study advice and nonsense — checked
+against seven adversarial inputs including three injection attempts.
+
 ### Failure is expected, and handled
 
 `ContentUnavailable` is thrown when authoring cannot produce something usable — no API

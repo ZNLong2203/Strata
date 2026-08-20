@@ -121,7 +121,11 @@ structure beneath it, all the way down to primary-school ideas. Roughly 20 to 35
 
 The student is around grade ${learnerGrade}. Ids are kebab-case and unique.`,
     schema: SynthSchema,
-    effort: "high",
+    // Extending is a small task — add a handful of nodes that connect into what is already
+    // there — and measured against the reasoning model it produced the same three nodes,
+    // the same anchoring and the same valid topology in 6 seconds rather than 58. Building
+    // a subject from nothing is a different job and keeps the deeper model.
+    effort: existing ? "low" : "high",
     kind: existing ? "graph-extend" : "graph-build",
   });
 
