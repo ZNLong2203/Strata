@@ -9,15 +9,22 @@
  */
 
 import { eq } from "drizzle-orm";
-import { mathCalculusGraph } from "../data/seed/math-calculus";
+import { SEED_FILES, getGraph } from "../lib/graphs";
 import { db, schema } from "../lib/db";
 import { authorProbe } from "../lib/content/probe-author";
 import type { ProbeFormat, SkillGraph } from "../lib/scan-engine/types";
 import { validateGraph } from "../lib/scan-engine/graph";
 
-const graphs: { subject: string; label: string; graph: SkillGraph }[] = [
-  { subject: "math", label: "Mathematics", graph: mathCalculusGraph },
-];
+const LABELS: Record<string, string> = { math: "Mathematics", cs: "Computer science" };
+
+const only = process.argv[2];
+const graphs: { subject: string; label: string; graph: SkillGraph }[] = Object.keys(SEED_FILES)
+  .filter((subject) => !only || subject === only)
+  .map((subject) => ({
+    subject,
+    label: LABELS[subject] ?? subject,
+    graph: getGraph(subject),
+  }));
 
 for (const { subject, label, graph } of graphs) {
   const issues = validateGraph(graph);
@@ -66,7 +73,9 @@ for (const { subject, label, graph } of graphs) {
   // ── Probes ────────────────────────────────────────────────────────────
   const existing = await db
     .select({ nodeId: schema.probes.nodeId, format: schema.probes.format })
-    .from(schema.probes);
+    .from(schema.probes)
+    .innerJoin(schema.skillNodes, eq(schema.probes.nodeId, schema.skillNodes.id))
+    .where(eq(schema.skillNodes.subjectId, subject));
   const have = new Set(existing.map((p) => `${p.nodeId}:${p.format}`));
 
   const wanted: { nodeId: string; format: ProbeFormat }[] = [];

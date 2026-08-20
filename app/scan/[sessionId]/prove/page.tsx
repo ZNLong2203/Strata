@@ -91,7 +91,7 @@ function Sealed({
         You used to get this wrong.
       </h1>
 
-      <p className="border-healed bg-panel mt-8 border-l-2 py-4 pl-5 font-mono text-lg">
+      <p className="border-healed bg-panel mt-8 border-l-2 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
         {question}
       </p>
 

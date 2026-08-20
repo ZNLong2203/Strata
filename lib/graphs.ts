@@ -1,3 +1,4 @@
+import { csRecursionGraph } from "@/data/seed/cs-recursion";
 import { mathCalculusGraph } from "@/data/seed/math-calculus";
 import type { SkillGraph } from "@/lib/scan-engine/types";
 
@@ -10,6 +11,13 @@ import type { SkillGraph } from "@/lib/scan-engine/types";
  */
 const REGISTRY: Record<string, SkillGraph> = {
   math: mathCalculusGraph,
+  cs: csRecursionGraph,
+};
+
+/** Where each graph is authored, so the enrichment scripts can rewrite it in place. */
+export const SEED_FILES: Record<string, { path: string; exportName: string }> = {
+  math: { path: "data/seed/math-calculus.ts", exportName: "mathCalculusGraph" },
+  cs: { path: "data/seed/cs-recursion.ts", exportName: "csRecursionGraph" },
 };
 
 /**

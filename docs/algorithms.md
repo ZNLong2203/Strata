@@ -181,6 +181,16 @@ noise, 400 randomised runs each:
 | `integer-ops` (grade 6) | 2 | 50.5% | 85.5% | 7.0 |
 | **mean over 14 planted gaps** | | **65.1%** | **84.7%** | 6.5 |
 
+And on the CS graph (20 candidates beneath `recursion`, so a smaller search):
+
+| planted gap | fragility | exact | exact or adjacent |
+|---|---|---|---|
+| `call-stack` (grade 11) | 5 | 84.7% | 96.7% |
+| `parameters-are-locals` (grade 10) | 5 | 83.0% | 93.0% |
+| `frames-are-independent` (grade 11) | 5 | 81.7% | 90.7% |
+| `name-binding` (grade 7, the demo) | 5 | 62.7% | 87.7% |
+| **mean over 10 planted gaps** | | **71.0%** | **90.0%** |
+
 Two honest notes. Eight noisy probes cannot be certain about one node in forty — that is an
 information bound, not an implementation gap, which is why the tool reports its confidence
 instead of asserting a single answer. And the second column is the one that matters for a

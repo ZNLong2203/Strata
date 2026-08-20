@@ -20,7 +20,9 @@ export function ProveCard({
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="answer" value={selected ?? ""} />
 
-      <p className="border-drill bg-panel border-l-2 py-4 pl-5 font-mono text-xl">{question}</p>
+      <p className="border-drill bg-panel border-l-2 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
+        {question}
+      </p>
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         {options.map((option, index) => {

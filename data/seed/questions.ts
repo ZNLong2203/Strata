@@ -70,3 +70,38 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
 
 export const seedQuestionById = (id: string): SeedQuestion | undefined =>
   SEED_QUESTIONS.find((q) => q.id === id);
+
+/**
+ * Computer science. Same engine, same gauge, a completely different curriculum — which is
+ * the point of shipping a second subject rather than more questions in the first.
+ */
+SEED_QUESTIONS.push(
+  {
+    id: "recursion-sum",
+    subject: "cs",
+    targetNodeId: "recursion",
+    question: "def total(n):\n    if n == 0: return 0\n    total(n - 1) + n",
+    verdict: "Returns None for every input. You cannot see why.",
+    grade: 12,
+    proveOptions: [
+      { id: "A", text: "return total(n - 1) + n", correct: true },
+      { id: "B", text: "total = total(n - 1) + n" },
+      { id: "C", text: "print(total(n - 1) + n)" },
+      { id: "D", text: "total(n - 1); return n" },
+    ],
+  },
+  {
+    id: "swap-bug",
+    subject: "cs",
+    targetNodeId: "frames-are-independent",
+    question: "def bump(x):\n    x = x + 1\n\nn = 5\nbump(n)\nprint(n)",
+    verdict: "You expected 6. It printed 5.",
+    grade: 11,
+    proveOptions: [
+      { id: "A", text: "5 — bump rebinds its own local name x", correct: true },
+      { id: "B", text: "6 — x and n are the same variable" },
+      { id: "C", text: "6 — functions change the values passed in" },
+      { id: "D", text: "None — bump has no return statement" },
+    ],
+  },
+);

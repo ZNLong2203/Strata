@@ -24,6 +24,10 @@ Education calls this **learning debt**, and it is well documented. What is stran
 every study tool answers the question in front of you. They teach *forward*. The break is
 behind you.
 
+Two subjects, one engine. A student who cannot write a recursive function is told the
+problem is not recursion: it is that they think a variable is a box you put values into,
+which has been quietly true since they were thirteen.
+
 ## What Strata does
 
 ```
@@ -71,10 +75,15 @@ history, with noisy observations instead of certain ones.
 
 Measured against simulated learners with a planted gap, over 400 randomised runs each:
 
-| planted gap | exact | exact or adjacent | probes |
-|---|---|---|---|
-| grade-6 "a fraction is a division" | **70%** | **94%** | 6.2 |
-| across 14 planted gaps, mean | 65% | 85% | 6.5 |
+| subject | planted gap | exact | exact or adjacent | probes |
+|---|---|---|---|---|
+| maths | grade-6 "a fraction is a division" | **70%** | **94%** | 6.2 |
+| maths | mean over 14 planted gaps | 65% | 85% | 6.5 |
+| CS | grade-7 "a variable is a box" | 63% | 88% | 5.4 |
+| CS | mean over 10 planted gaps | **71%** | **90%** | 5.3 |
+
+The CS graph scores higher because it is smaller — 20 candidates beneath recursion against
+40 beneath integration by parts. Fewer hypotheses, same eight questions.
 
 Eight questions cannot be certain about one node in forty when a quarter of multiple-choice
 answers are guesses — so the tool reports its confidence rather than pretending. The number

@@ -14,7 +14,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import * as z from "zod/v4";
-import { mathCalculusGraph } from "../data/seed/math-calculus";
+import { SEED_FILES, getGraph } from "../lib/graphs";
 import { structured } from "../lib/content/client";
 
 const Schema = z.object({
@@ -27,7 +27,15 @@ const Schema = z.object({
   ),
 });
 
-const catalogue = Object.values(mathCalculusGraph.nodes)
+const subject = process.argv[2];
+const target = subject ? SEED_FILES[subject] : undefined;
+if (!subject || !target) {
+  console.error(`usage: npx tsx scripts/rate-fragility.ts <${Object.keys(SEED_FILES).join(" | ")}>`);
+  process.exit(1);
+}
+const graph = getGraph(subject);
+
+const catalogue = Object.values(graph.nodes)
   .sort((a, b) => a.typicalGrade - b.typicalGrade)
   .map((n) => `${n.id} (grade ${n.typicalGrade}): ${n.statement}`)
   .join("\n");
@@ -45,12 +53,12 @@ this sense — the student and the teacher both find out straight away.
 Reply only with the requested JSON.`,
   user: `Rate every concept below from 1 to 5.
 
-You must use the full range, and you must respect this budget:
-  5 — at most 6 concepts. The notorious silent killers.
-  4 — at most 9 concepts.
-  3 — the bulk of them.
-  2 — at least 8 concepts. Usually fail loudly, or rarely load-bearing later.
-  1 — at least 4 concepts.
+You must use the full range, and you must respect this budget, scaled to ${Object.keys(graph.nodes).length} concepts:
+  5 — at most 15% of them. The notorious silent killers.
+  4 — at most 22% of them.
+  3 — the bulk.
+  2 — at least 20%. Usually fail loudly, or rarely load-bearing later.
+  1 — at least 10%.
 
 Rating everything highly is the same as rating nothing. Discriminate.
 
@@ -61,10 +69,10 @@ ${catalogue}`,
 });
 
 const byId = new Map(result.ratings.map((r) => [r.id, r]));
-const missing = Object.keys(mathCalculusGraph.nodes).filter((id) => !byId.has(id));
+const missing = Object.keys(graph.nodes).filter((id) => !byId.has(id));
 if (missing.length > 0) console.warn("unrated (left unchanged):", missing.join(", "));
 
-let source = readFileSync("data/seed/math-calculus.ts", "utf8");
+let source = readFileSync(target.path, "utf8");
 let patched = 0;
 
 for (const [id, rating] of byId) {
@@ -74,7 +82,7 @@ for (const [id, rating] of byId) {
   patched++;
 }
 
-writeFileSync("data/seed/math-calculus.ts", source);
+writeFileSync(target.path, source);
 
 const spread: Record<number, string[]> = {};
 for (const r of result.ratings) (spread[r.fragility] ??= []).push(`${r.id} (${r.why})`);

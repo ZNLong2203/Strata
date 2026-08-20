@@ -7,7 +7,7 @@
  *   npm run sim:scan -- frac-is-division 400
  */
 
-import { mathCalculusGraph } from "../data/seed/math-calculus";
+import { getGraph, SEED_FILES } from "../lib/graphs";
 import { applyObservation, nextStep, startScan } from "../lib/scan-engine";
 import { ancestors, candidateSet, successorIndex } from "../lib/scan-engine/graph";
 import type { SkillGraph } from "../lib/scan-engine/types";
@@ -76,12 +76,26 @@ export function runOne(g: SkillGraph, plantedRoot: string, seed: number) {
 const isEntry = process.argv[1]?.endsWith("sim-scan.ts") ?? false;
 
 if (isEntry) {
-  const planted = process.argv[2] ?? "frac-is-division";
-  const trials = Number(process.argv[3] ?? 400);
-  const g = mathCalculusGraph;
+  const subject = process.argv[2] ?? "math";
+  if (!(subject in SEED_FILES)) {
+    console.error(`unknown subject: ${subject} (have ${Object.keys(SEED_FILES).join(", ")})`);
+    process.exit(1);
+  }
+  const g = getGraph(subject);
+  const planted = process.argv[3] ?? (subject === "cs" ? "name-binding" : "frac-is-division");
+  const trials = Number(process.argv[4] ?? 400);
 
   console.log(`\ngraph: ${Object.keys(g.nodes).length} nodes · ${candidateSet(g).length} candidates beneath ${g.targetId}`);
   console.log(`planted root: ${planted} (grade ${g.nodes[planted]?.typicalGrade})\n`);
+
+  // A node that is not a prerequisite of the target is not in the search space at all, so
+  // the scan can never name it and the run reports a flat 0%. That is a mis-specified
+  // experiment rather than an engine failure, and it should say so instead of looking like
+  // a result — the first CS sweep spent two nodes' worth of confusion on exactly this.
+  if (!candidateSet(g).includes(planted)) {
+    console.log(`  ⚠ ${planted} is not a prerequisite of ${g.targetId}, so it is outside the`);
+    console.log(`    candidate set and cannot be diagnosed. Nothing below is meaningful.\n`);
+  }
 
   const demo = runOne(g, planted, 7);
   console.log(demo.trace.join("\n"));

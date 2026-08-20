@@ -68,8 +68,8 @@ its parameters — it never generates code.
 |---|---|---|---|
 | `fraction-bar` | a fraction is a division | drag the number of sharers; `3/4` and `3 ÷ 4` update together | ✅ |
 | `number-line` | negatives, absolute value, reciprocals | drag a point; input, output and the arrow between them | ✅ |
-| `stack-frames` | recursion, scope, the call stack | step through; frames push and pop | planned |
-| `name-binding` | "a variable is a box" | drag name labels onto values; two names, one object | planned |
+| `stack-frames` | recursion, scope, the call stack | step forward and back; frames push, pause and unwind | ✅ |
+| `name-binding` | "a variable is a box" | point names at values; two names can land on one | ✅ |
 | `none` | — | the reframe and the check stand alone | ✅ |
 
 `none` is a real option, not a fallback. Late-curriculum and procedural ideas — the chain

@@ -11,6 +11,18 @@ import { ancestors } from "@/lib/scan-engine/graph";
  * something — "47 concepts beneath this, deepest is grade 5" says, before a single
  * question is asked, that there is a structure under here worth digging through.
  */
+const SUBJECT_LABELS: Record<string, string> = {
+  math: "Mathematics",
+  cs: "Computer science",
+};
+
+/** Grouped so a second subject reads as breadth rather than as three more questions. */
+function bySubject(): Record<string, typeof SEED_QUESTIONS> {
+  const grouped: Record<string, typeof SEED_QUESTIONS> = {};
+  for (const question of SEED_QUESTIONS) (grouped[question.subject] ??= []).push(question);
+  return grouped;
+}
+
 export default function SeedScreen() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-6 py-20">
@@ -25,38 +37,45 @@ export default function SeedScreen() {
         Strata will not explain it. It will find out what broke underneath it.
       </p>
 
-      <ul className="mt-10 flex flex-col gap-3">
-        {SEED_QUESTIONS.map((seed) => {
-          const graph = getGraph(seed.subject, seed.targetNodeId);
-          const beneath = ancestors(graph, seed.targetNodeId);
-          const deepest = Math.min(
-            ...[...beneath].map((id) => graph.nodes[id]?.typicalGrade ?? 99),
-          );
+      {Object.entries(bySubject()).map(([subject, questions]) => (
+        <section key={subject} className="mt-10">
+          <p className="eyebrow text-ink-faint mb-3">{SUBJECT_LABELS[subject] ?? subject}</p>
+          <ul className="flex flex-col gap-3">
+            {questions.map((seed) => {
+              const graph = getGraph(seed.subject, seed.targetNodeId);
+              const beneath = ancestors(graph, seed.targetNodeId);
+              const deepest = Math.min(
+                ...[...beneath].map((id) => graph.nodes[id]?.typicalGrade ?? 99),
+              );
 
-          return (
-            <li key={seed.id}>
-              <form action={startFromSeedQuestion}>
-                <input type="hidden" name="questionId" value={seed.id} />
-                <button
-                  type="submit"
-                  className="border-hairline bg-panel hover:border-drill/60 hover:bg-raised group w-full rounded-sm border p-5 text-left transition-all"
-                >
-                  <p className="font-mono text-lg">{seed.question}</p>
-                  <p className="text-ink-faint mt-2 text-sm">{seed.verdict}</p>
-                  <p className="text-ink-faint mt-4 font-mono text-[11px]">
-                    <span className="text-drill">{beneath.size} concepts</span> beneath this ·
-                    deepest reaches grade {deepest}
-                  </p>
-                </button>
-              </form>
-            </li>
-          );
-        })}
-      </ul>
+              return (
+                <li key={seed.id}>
+                  <form action={startFromSeedQuestion}>
+                    <input type="hidden" name="questionId" value={seed.id} />
+                    <button
+                      type="submit"
+                      className="border-hairline bg-panel hover:border-drill/60 hover:bg-raised w-full rounded-sm border p-5 text-left transition-all"
+                    >
+                      <p className="font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
+                        {seed.question}
+                      </p>
+                      <p className="text-ink-faint mt-2 text-sm">{seed.verdict}</p>
+                      <p className="text-ink-faint mt-4 font-mono text-[11px]">
+                        <span className="text-drill">{beneath.size} concepts</span> beneath
+                        this · deepest reaches grade {deepest}
+                      </p>
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
 
-      <p className="text-ink-faint mt-8 text-xs">
-        Typing your own failed question is coming — these three are the seeded subjects,
-        and they run with no model calls at all.
+      <p className="text-ink-faint mt-10 text-xs">
+        Typing your own question is coming. These are the seeded subjects, and every one of
+        them runs the scan with no model calls at all.
       </p>
     </main>
   );

@@ -14,14 +14,14 @@
  *   npx tsx scripts/enrich-seed.ts
  */
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import * as z from "zod/v4";
-import { mathCalculusGraph } from "../data/seed/math-calculus";
+import { SEED_FILES, getGraph } from "../lib/graphs";
 import { structured } from "../lib/content/client";
 import type { Misconception, SkillGraph } from "../lib/scan-engine/types";
 
 const SYSTEM = `You catalogue the specific wrong ideas real students hold about school
-mathematics and computer science concepts.
+subjects — mathematics, computer science, and the sciences.
 
 A misconception is not "they find it hard" or "they forget the rule". It is a coherent
 belief that produces predictable wrong answers — a rule that works for a while and then
@@ -79,6 +79,8 @@ const escape = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 function emit(
   graph: SkillGraph,
   enriched: Map<string, { misconceptions: Misconception[]; fragility: number }>,
+  header: string,
+  exportName: string,
 ): string {
   const order = Object.keys(graph.nodes).sort(
     (a, b) => graph.nodes[a]!.typicalGrade - graph.nodes[b]!.typicalGrade,
@@ -110,31 +112,28 @@ function emit(
     );
   }
 
-  return `import { defineGraph, type Row } from "./define";
-
-/**
- * Target: integration by parts.
- * Root planted for the canonical demo: \`frac-is-division\`, grade 6, six years buried.
- *
- * Every misconception here is one a real learner holds. They become the distractors in
- * generated probes, so which wrong answer a learner picks says *how* they are wrong —
- * and the repair lesson is written against that, not against "you got it wrong".
- *
- * \`fragility\` is how often this concept turns out to be the real gap underneath a later
- * failure, 1–5. It weights the prior before any question is asked. Authored deliberately:
- * an earlier version inferred it from misconception count, which measured how thoroughly
- * each row had been written rather than anything about learners.
- */
+  return `${header}
 const rows: Row[] = [
 ${rows.join("\n")}
 ];
 
-export const mathCalculusGraph = defineGraph("math", "integration-by-parts", rows);
+export const ${exportName} = defineGraph("${graph.subject}", "${graph.targetId}", rows);
 `;
 }
 
-const graph = mathCalculusGraph;
+const subject = process.argv[2];
+const target = subject ? SEED_FILES[subject] : undefined;
+if (!subject || !target) {
+  console.error(`usage: npx tsx scripts/enrich-seed.ts <${Object.keys(SEED_FILES).join(" | ")}>`);
+  process.exit(1);
+}
+
+const graph = getGraph(subject);
 const ids = Object.keys(graph.nodes);
+
+// Keep the file's existing doc comment — it explains choices a regeneration cannot infer.
+const existingSource = readFileSync(target.path, "utf8");
+const header = existingSource.slice(0, existingSource.indexOf("const rows: Row[] = ["));
 const enriched = new Map<string, { misconceptions: Misconception[]; fragility: number }>();
 
 console.log(`enriching ${ids.length} nodes…`);
@@ -156,5 +155,5 @@ for (let i = 0; i < ids.length; i += BATCH) {
 }
 
 console.log(`\nenriched ${enriched.size}/${ids.length}`);
-writeFileSync("data/seed/math-calculus.ts", emit(graph, enriched));
-console.log("wrote data/seed/math-calculus.ts");
+writeFileSync(target.path, emit(graph, enriched, header, target.exportName));
+console.log(`wrote ${target.path}`);

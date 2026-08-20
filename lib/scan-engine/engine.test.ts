@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { csRecursionGraph } from "@/data/seed/cs-recursion";
 import { mathCalculusGraph } from "@/data/seed/math-calculus";
 import { runOne } from "@/scripts/sim-scan";
 import { applyObservation, nextStep, startScan } from "./index";
@@ -196,6 +197,39 @@ describe("diagnosis against a simulated learner", () => {
     for (const id of Object.keys(state.belief.own)) state.belief.own[id] = 0.95;
     expect(nextStep(state).kind).toBe("solid");
   });
+});
+
+describe("the CS graph", () => {
+  const cs = csRecursionGraph;
+
+  it("is well formed and reaches back years from the target", () => {
+    expect(validateGraph(cs)).toEqual([]);
+    expect(topoSort(cs)).not.toBeNull();
+
+    const grades = Object.values(cs.nodes).map((n) => n.typicalGrade);
+    expect(Math.max(...grades) - Math.min(...grades)).toBeGreaterThanOrEqual(5);
+  });
+
+  it("gives every node three distinct misconceptions", () => {
+    // Fewer than three cannot support a four-option probe, and the author then reuses one
+    // across two distractors — at which point the learner's choice stops identifying the
+    // idea they hold, which is the whole signal the repair lesson is written against.
+    for (const node of Object.values(cs.nodes)) {
+      expect(node.misconceptions.length, node.id).toBeGreaterThanOrEqual(3);
+      const ids = new Set(node.misconceptions.map((m) => m.id));
+      expect(ids.size, node.id).toBe(node.misconceptions.length);
+    }
+  });
+
+  it("finds the box model beneath a broken recursive function", () => {
+    let exact = 0;
+    const trials = 200;
+    for (let seed = 1; seed <= trials; seed++) {
+      const r = runOne(cs, "name-binding", seed);
+      if (r.step.kind === "fracture" && r.step.rootId === "name-binding") exact++;
+    }
+    expect(exact / trials).toBeGreaterThan(0.5);
+  }, 20_000);
 });
 
 describe("repair path", () => {

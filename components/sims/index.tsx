@@ -1,7 +1,9 @@
 "use client";
 
 import { FractionBar, type FractionBarParams } from "./FractionBar";
+import { NameBinding, type NameBindingParams } from "./NameBinding";
 import { NumberLine, type NumberLineParams } from "./NumberLine";
+import { StackFrames, type StackFramesParams } from "./StackFrames";
 import type { SimKey } from "@/lib/sims/catalogue";
 
 /**
@@ -27,6 +29,10 @@ export function SimSurface({
       return <FractionBar {...coerceFraction(params)} locked={locked} />;
     case "number-line":
       return <NumberLine {...coerceNumberLine(params)} locked={locked} />;
+    case "stack-frames":
+      return <StackFrames {...coerceStack(params)} locked={locked} />;
+    case "name-binding":
+      return <NameBinding {...coerceBinding(params)} locked={locked} />;
     case "none":
       return null;
     default:
@@ -55,6 +61,27 @@ function coerceNumberLine(p: Record<string, unknown>): NumberLineParams {
         : "value",
   };
 }
+
+function coerceStack(p: Record<string, unknown>): StackFramesParams {
+  return {
+    fn: typeof p.fn === "string" && /^[A-Za-z_]\w*$/.test(p.fn) ? p.fn : "f",
+    arg: num(p.arg, 4, 0, 8),
+    depthLimit: num(p.depthLimit, 6, 1, 8),
+  };
+}
+
+function coerceBinding(p: Record<string, unknown>): NameBindingParams {
+  return {
+    names: strings(p.names, ["a", "b"]),
+    values: strings(p.values, ["[1, 2, 3]", "42"]),
+  };
+}
+
+const strings = (value: unknown, fallback: string[]): string[] => {
+  if (!Array.isArray(value)) return fallback;
+  const cleaned = value.map(String).filter((s) => s.trim() !== "").slice(0, 4);
+  return cleaned.length > 0 ? cleaned : fallback;
+};
 
 const num = (value: unknown, fallback: number, lo: number, hi: number): number => {
   const parsed = typeof value === "number" ? value : Number(value);
