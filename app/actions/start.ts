@@ -37,7 +37,10 @@ export type StartState = { error?: string; hint?: string };
  * to take on trust. One click makes it demonstrable instead of describable, and it runs the
  * identical pipeline: the same read, the same extraction, the same locate.
  */
-export async function startFromSample(): Promise<StartState> {
+export async function startFromSample(
+  _previous: StartState,
+  _formData: FormData,
+): Promise<StartState> {
   try {
     const { readFile } = await import("node:fs/promises");
     const { join } = await import("node:path");

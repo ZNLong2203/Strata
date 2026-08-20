@@ -73,7 +73,13 @@ export const GUESS_RATE: Record<ProbeFormat, number> = { mcq: 0.25, short: 0.05 
  * The belief update divides by this number, so an assumed 0.25 on a three-option probe
  * quietly overstates how much a correct answer proves.
  */
-export function guessRateFor(format: ProbeFormat, optionCount?: number): number {
+export function guessRateFor(
+  format: ProbeFormat,
+  optionCount?: number,
+  declined?: boolean,
+): number {
+  // Nobody accidentally guesses right while saying they cannot guess.
+  if (declined) return 0.01;
   if (format === "short") return GUESS_RATE.short;
   if (optionCount === undefined || optionCount < 2) return GUESS_RATE.mcq;
   return 1 / optionCount;
@@ -85,6 +91,14 @@ export type Observation = {
   format?: ProbeFormat;
   /** How many options the learner actually chose between. Sets the guess rate. */
   optionCount?: number;
+  /**
+   * The learner said they did not know, rather than picking something.
+   *
+   * Stronger evidence than a wrong answer, and cleaner. A wrong multiple-choice answer is
+   * consistent with a quarter-chance guess that missed; declining to guess at all almost
+   * never happens when the idea is actually held.
+   */
+  declined?: boolean;
   /** Which wrong idea the learner picked — not merely that they were wrong. */
   chosenMisconceptionId?: string;
   latencyMs?: number;

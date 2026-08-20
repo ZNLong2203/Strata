@@ -119,7 +119,10 @@ export function applyObservation(
   // The guess rate is a property of how the question was asked, not a global constant.
   const params: BktParams = {
     ...base,
-    guess: guessRateFor(observation.format ?? "mcq", observation.optionCount),
+    guess: guessRateFor(observation.format ?? "mcq", observation.optionCount, observation.declined),
+    // Declining is also not a slip — someone who holds the idea does not say they cannot
+    // guess — so the observation is treated as near-certain in both directions.
+    slip: observation.declined ? 0.02 : base.slip,
   };
 
   const belief = {

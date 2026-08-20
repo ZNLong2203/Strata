@@ -19,7 +19,7 @@ export function StartForms({
 }: {
   photoAction: (previous: StartState, formData: FormData) => Promise<StartState>;
   textAction: (previous: StartState, formData: FormData) => Promise<StartState>;
-  sampleAction: () => Promise<StartState>;
+  sampleAction: (previous: StartState, formData: FormData) => Promise<StartState>;
 }) {
   return (
     <div className="mt-8 flex flex-col gap-5">
@@ -29,55 +29,68 @@ export function StartForms({
   );
 }
 
+/**
+ * The photo card holds two independent actions, so it is a div containing two sibling
+ * forms rather than one form containing another.
+ *
+ * Nesting them is invalid HTML and the browser silently discards the inner one — the
+ * sample button then submitted the upload form with no file and answered "pick a photo",
+ * which looks like a dead button. The undo control on the drill screen had the same shape
+ * and needed the same fix; two forms that happen to sit in one box are two forms.
+ */
 function PhotoEntry({
   action,
   sampleAction,
 }: {
   action: (previous: StartState, formData: FormData) => Promise<StartState>;
-  sampleAction: () => Promise<StartState>;
+  sampleAction: (previous: StartState, formData: FormData) => Promise<StartState>;
 }) {
   const [state, formAction] = useActionState(action, {});
   const [filename, setFilename] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form action={formAction} className="border-rule bg-paper-raised border-2 p-5">
+    <div className="border-rule bg-paper-raised border-2 p-5">
       <p className="label text-ink-faint">A · Photo of your marked work</p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-4">
-        <input
-          ref={inputRef}
-          type="file"
-          name="photo"
-          accept="image/png,image/jpeg,image/webp"
-          className="sr-only"
-          onChange={(event) => {
-            setFilename(event.target.files?.[0]?.name ?? null);
-            if (event.target.files?.length) event.target.form?.requestSubmit();
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="display border-rule hover:bg-rule hover:text-paper border-2 px-6 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors"
-        >
-          Choose a photo
-        </button>
-        <p className="text-ink-mid max-w-sm text-[14px]">
-          {filename
-            ? filename
-            : "It reads the page, keeps only the questions marked wrong, and starts there."}
-        </p>
-      </div>
+      <form action={formAction}>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <input
+            ref={inputRef}
+            type="file"
+            name="photo"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            aria-label="Photo of your marked work"
+            onChange={(event) => {
+              setFilename(event.target.files?.[0]?.name ?? null);
+              if (event.target.files?.length) event.target.form?.requestSubmit();
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="display border-rule hover:bg-rule hover:text-paper border-2 px-6 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors"
+          >
+            Choose a photo
+          </button>
+          <p className="text-ink-mid max-w-sm text-[14px]">
+            {filename
+              ? filename
+              : "It reads the page, keeps only the questions marked wrong, and starts there."}
+          </p>
+        </div>
 
-      <Pending
-        idle=""
-        working="Reading the page…"
-        slow="Still reading — a dense page takes a few seconds."
-      />
-      <Problem state={state} />
+        <Pending
+          idle=""
+          working="Reading the page…"
+          slow="Still reading — a dense page takes a few seconds."
+        />
+        <Problem state={state} />
+      </form>
+
       <SampleRun action={sampleAction} />
-    </form>
+    </div>
   );
 }
 
@@ -88,11 +101,15 @@ function PhotoEntry({
  * the part hardest to take on trust — so there is a real page here to run it on, and the
  * thumbnail shows exactly what is about to be read.
  */
-function SampleRun({ action }: { action: () => Promise<StartState> }) {
+function SampleRun({
+  action,
+}: {
+  action: (previous: StartState, formData: FormData) => Promise<StartState>;
+}) {
   const [state, formAction] = useActionState(action, {});
 
   return (
-    <div className="border-hairline mt-4 border-t pt-4">
+    <form action={formAction} className="border-hairline mt-4 border-t pt-4">
       <div className="flex flex-wrap items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -102,13 +119,16 @@ function SampleRun({ action }: { action: () => Promise<StartState> }) {
         />
         <div className="flex-1">
           <p className="text-ink-mid text-[14px]">No marked homework to hand?</p>
-          <form action={formAction} className="mt-1">
-            <SampleSubmit />
-          </form>
+          <SampleSubmit />
         </div>
       </div>
+      <Pending
+        idle=""
+        working="Reading the sample…"
+        slow="Still reading — nearly there."
+      />
       <Problem state={state} />
-    </div>
+    </form>
   );
 }
 
@@ -118,7 +138,7 @@ function SampleSubmit() {
     <button
       type="submit"
       disabled={pending}
-      className="label text-rust hover:text-ink underline-offset-4 transition-colors hover:underline disabled:text-ink-faint disabled:no-underline"
+      className="label text-rust hover:text-ink mt-1 underline-offset-4 transition-colors hover:underline disabled:text-ink-faint disabled:no-underline"
     >
       {pending ? "Reading the sample…" : "Run it on this one →"}
     </button>

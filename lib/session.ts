@@ -54,6 +54,7 @@ export async function replayScan(sessionId: string): Promise<{
       correct: row.correct,
       format: row.probeId.endsWith("--short") ? "short" : "mcq",
       optionCount: row.optionCount ?? undefined,
+      declined: row.declined,
       chosenMisconceptionId: row.chosenMisconceptionId ?? undefined,
       latencyMs: row.latencyMs ?? undefined,
     };
@@ -102,6 +103,7 @@ export async function recordObservation(args: {
   probeId: string;
   correct: boolean;
   optionCount?: number;
+  declined?: boolean;
   chosenMisconceptionId?: string;
   latencyMs?: number;
 }): Promise<void> {
@@ -117,6 +119,7 @@ export async function recordObservation(args: {
     probeId: args.probeId,
     correct: args.correct,
     optionCount: args.optionCount,
+    declined: args.declined ?? false,
     chosenMisconceptionId: args.chosenMisconceptionId,
     latencyMs: args.latencyMs,
     order: existing.length,

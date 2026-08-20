@@ -56,11 +56,17 @@ export async function submitAnswer(formData: FormData) {
 
   // Grading happens on the server. The correct answer is never sent to the browser —
   // otherwise a curious judge reading the page source grades their own diagnosis.
+  // "I don't know" is an answer, not an absence of one.
+  const declined = answer === "__unsure__";
+
   let correct: boolean;
   let chosenMisconceptionId: string | undefined;
   let optionCount: number | undefined;
 
-  if (probe.format === "short") {
+  if (declined) {
+    correct = false;
+    optionCount = probe.choices?.length;
+  } else if (probe.format === "short") {
     const normalised = answer.toLowerCase().replace(/\s+/g, " ");
     correct = (probe.acceptable ?? []).some((a) => a === normalised);
   } else {
@@ -76,6 +82,7 @@ export async function submitAnswer(formData: FormData) {
     probeId: probe.id,
     correct,
     optionCount,
+    declined,
     chosenMisconceptionId,
     latencyMs,
   });

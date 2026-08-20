@@ -149,6 +149,8 @@ export const observations = pgTable(
      * failing the same node get different lessons.
      */
     chosenMisconceptionId: text("chosen_misconception_id"),
+    /** They said they did not know instead of picking. Cleaner evidence than a wrong pick. */
+    declined: boolean("declined").notNull().default(false),
     /** A correct answer under two seconds on hard material is a guess, and is discounted. */
     latencyMs: integer("latency_ms"),
     order: integer("order").notNull(),

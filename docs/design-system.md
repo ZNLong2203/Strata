@@ -197,6 +197,14 @@ page mid-diagnosis is the worst thing to show: the reader cannot tell a slow dat
 broken product, so they refresh or leave. "Writing each step against the idea you revealed"
 is a different four seconds from an unexplained wait.
 
+**"I don't know" is an answer.** Without it the only honest option on a screen that hides
+right-or-wrong is to guess, which puts noise into the one place the diagnosis cannot afford
+it. Declared uncertainty is also *better* evidence than a wrong pick — a wrong
+multiple-choice answer is consistent with a quarter-chance guess that missed, whereas
+nobody declines to guess about an idea they hold. The engine reads it at a guess rate of
+0.01 rather than 0.25, and measured on a live scan it moves P(hold) to 0.26 where a wrong
+pick moves it to 0.48.
+
 **Taking back an answer** is the back button that matters. The scan withholds right-or-wrong
 feedback on purpose, which means a misclick is indistinguishable from a wrong answer
 afterwards — so without an undo, one slip silently corrupts the diagnosis. It is a single

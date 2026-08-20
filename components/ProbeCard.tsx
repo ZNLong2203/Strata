@@ -61,6 +61,18 @@ export function ProbeCard({
 
   const disabled = submitting || (probe.format === "mcq" ? selected === null : text.trim() === "");
 
+  /**
+   * Saying so beats guessing, and the engine treats it that way: a declared "I don't know"
+   * carries a guess rate near zero, where a wrong multiple-choice answer is consistent with
+   * a quarter-chance guess that missed. Without this the only honest option is to guess,
+   * which puts noise into the one place the diagnosis cannot afford it.
+   */
+  const answerUnsure = () => {
+    setSelected("__unsure__");
+    setSubmitting(true);
+    requestAnimationFrame(() => formRef.current?.requestSubmit());
+  };
+
   return (
     <form
       ref={formRef}
@@ -71,7 +83,11 @@ export function ProbeCard({
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="probeId" value={probe.id} />
       <input type="hidden" name="nodeId" value={probe.nodeId} />
-      <input type="hidden" name="answer" value={probe.format === "mcq" ? (selected ?? "") : text} />
+      <input
+        type="hidden"
+        name="answer"
+        value={selected === "__unsure__" ? "__unsure__" : probe.format === "mcq" ? (selected ?? "") : text}
+      />
       <LatencyField shownAt={shownAt} />
 
       <p className="label text-ink-faint">
@@ -140,6 +156,15 @@ export function ProbeCard({
           className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
         >
           {submitting ? "Drilling…" : "Answer"}
+        </button>
+
+        <button
+          type="button"
+          onClick={answerUnsure}
+          disabled={submitting}
+          className="label text-ink-faint hover:text-rust underline-offset-4 transition-colors hover:underline disabled:no-underline"
+        >
+          I don&apos;t know
         </button>
 
         {asked > 0 && <Undo sessionId={sessionId} undoAction={undoAction} />}
