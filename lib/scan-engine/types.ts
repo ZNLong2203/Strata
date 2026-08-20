@@ -20,6 +20,16 @@ export type SkillNode = {
   statement: string;
   /** Grade at which this is normally taught. Drives the depth gauge. */
   typicalGrade: number;
+  /**
+   * How often this concept turns out to be the real gap underneath a later failure,
+   * 1–5. Weights the prior before any question is asked.
+   *
+   * Authored deliberately rather than inferred. An earlier version read it off the
+   * number of documented misconceptions, which measured how thoroughly a row had been
+   * written rather than anything about learners — and it showed, by favouring exactly
+   * the one node that had been written out in full.
+   */
+  fragility?: number;
   misconceptions: Misconception[];
 };
 
@@ -54,12 +64,27 @@ export type Belief = {
  */
 export type ProbeFormat = "mcq" | "short";
 
+/** Fallback when a probe does not report its own option count. */
 export const GUESS_RATE: Record<ProbeFormat, number> = { mcq: 0.25, short: 0.05 };
+
+/**
+ * The guess rate of an actual probe, which is 1/n for n options — not a constant.
+ *
+ * The belief update divides by this number, so an assumed 0.25 on a three-option probe
+ * quietly overstates how much a correct answer proves.
+ */
+export function guessRateFor(format: ProbeFormat, optionCount?: number): number {
+  if (format === "short") return GUESS_RATE.short;
+  if (optionCount === undefined || optionCount < 2) return GUESS_RATE.mcq;
+  return 1 / optionCount;
+}
 
 export type Observation = {
   nodeId: string;
   correct: boolean;
   format?: ProbeFormat;
+  /** How many options the learner actually chose between. Sets the guess rate. */
+  optionCount?: number;
   /** Which wrong idea the learner picked — not merely that they were wrong. */
   chosenMisconceptionId?: string;
   latencyMs?: number;
@@ -125,12 +150,21 @@ export const REPAIR_PARAMS: BktParams = {
  */
 export const NO_FRACTURE = "__none__";
 /**
- * Prior mass on "no fracture", as a fraction of the total node mass. Roughly the slip
- * rate: the chance the opening failure was simply a bad moment.
+ * Prior mass on "no fracture", as a fraction of the total node mass — before knowing
+ * anything at all, including that the learner just failed the target.
+ *
+ * Deliberately generous. The opening failure is then folded in through the same
+ * likelihood as every other observation, which knocks it down by roughly the ratio
+ * (1 − guess) : slip. An earlier version hand-set this to a small number instead and got
+ * the arithmetic subtly wrong in the other direction: the hypothesis stayed strong enough
+ * that clearing the lower graph pushed a single aggregated "nothing is broken" past ten
+ * individually-thin upper-graph nodes, and scans ended after three questions.
  */
-export const NO_FRACTURE_PRIOR = 0.12;
+export const NO_FRACTURE_PRIOR = 0.5;
 /** How much posterior "nothing is broken" must earn before the scan reports it. */
 export const SOLID_POSTERIOR = 0.5;
+/** …and it may not be reported before this many questions, however the mass falls. */
+export const MIN_PROBES_BEFORE_SOLID = 4;
 
 export type ScanStatus = "scanning" | "found" | "solid";
 

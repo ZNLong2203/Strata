@@ -1,0 +1,86 @@
+/**
+ * Re-rate fragility across the whole graph in one pass.
+ *
+ * Rating each concept in isolation does not work: asked "is this notoriously the real gap
+ * underneath later failures", a model says yes to almost everything, and the first pass
+ * put 30 of 42 nodes at the maximum. A prior where three quarters of the candidates share
+ * the top score carries no more information than a flat one.
+ *
+ * Ranking them against each other, with an explicit budget for how many may sit at each
+ * level, forces the discrimination the prior actually needs.
+ *
+ *   npx tsx scripts/rate-fragility.ts
+ */
+
+import { readFileSync, writeFileSync } from "node:fs";
+import * as z from "zod/v4";
+import { mathCalculusGraph } from "../data/seed/math-calculus";
+import { structured } from "../lib/content/client";
+
+const Schema = z.object({
+  ratings: z.array(
+    z.object({
+      id: z.string(),
+      fragility: z.number().int().min(1).max(5),
+      why: z.string().describe("Six words or fewer"),
+    }),
+  ),
+});
+
+const catalogue = Object.values(mathCalculusGraph.nodes)
+  .sort((a, b) => a.typicalGrade - b.typicalGrade)
+  .map((n) => `${n.id} (grade ${n.typicalGrade}): ${n.statement}`)
+  .join("\n");
+
+const result = await structured({
+  system: `You rank school concepts by how often each turns out to be the real, persistent
+gap underneath a student's later failures — not by how hard it is to learn once, and not
+by how important it is.
+
+The most fragile concepts share a signature: they are quietly mis-learned early, the wrong
+version keeps working for several years, and it only breaks much later somewhere that
+looks unrelated. A concept that is hard but fails loudly and immediately is NOT fragile in
+this sense — the student and the teacher both find out straight away.
+
+Reply only with the requested JSON.`,
+  user: `Rate every concept below from 1 to 5.
+
+You must use the full range, and you must respect this budget:
+  5 — at most 6 concepts. The notorious silent killers.
+  4 — at most 9 concepts.
+  3 — the bulk of them.
+  2 — at least 8 concepts. Usually fail loudly, or rarely load-bearing later.
+  1 — at least 4 concepts.
+
+Rating everything highly is the same as rating nothing. Discriminate.
+
+CONCEPTS
+${catalogue}`,
+  schema: Schema,
+  effort: "high",
+});
+
+const byId = new Map(result.ratings.map((r) => [r.id, r]));
+const missing = Object.keys(mathCalculusGraph.nodes).filter((id) => !byId.has(id));
+if (missing.length > 0) console.warn("unrated (left unchanged):", missing.join(", "));
+
+let source = readFileSync("data/seed/math-calculus.ts", "utf8");
+let patched = 0;
+
+for (const [id, rating] of byId) {
+  const pattern = new RegExp(`(\\["${id}", "[^"]+", \\d+, )\\d+,`);
+  if (!pattern.test(source)) continue;
+  source = source.replace(pattern, `$1${rating.fragility},`);
+  patched++;
+}
+
+writeFileSync("data/seed/math-calculus.ts", source);
+
+const spread: Record<number, string[]> = {};
+for (const r of result.ratings) (spread[r.fragility] ??= []).push(`${r.id} (${r.why})`);
+for (const level of [5, 4, 3, 2, 1]) {
+  const nodes = spread[level] ?? [];
+  console.log(`\nfragility ${level} — ${nodes.length} nodes`);
+  if (level >= 4 || level <= 2) for (const n of nodes) console.log(`   ${n}`);
+}
+console.log(`\npatched ${patched} rows`);

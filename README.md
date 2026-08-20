@@ -44,6 +44,7 @@ Four layers. **Only two of them call a language model.**
 | Layer | | Does |
 |---|---|---|
 | 1 · Graph synthesis | LLM | Builds the prerequisite DAG. Guarded by cycle rejection, grade monotonicity, and embedding dedupe |
+| 1b · Authoring | LLM | Probes whose every distractor is a named misconception; validated before use |
 | 2 · Belief network | **no LLM** | Weakest-link over the graph, updated by Bayesian Knowledge Tracing |
 | 3 · Probe selection | **no LLM** | Entropy-greedy binary search over a partial order |
 | 4 · Authoring | LLM | Writes isolating questions and repair lessons |
@@ -72,13 +73,14 @@ Measured against simulated learners with a planted gap, over 400 randomised runs
 
 | planted gap | exact | exact or adjacent | probes |
 |---|---|---|---|
-| grade-6 "a fraction is a division" | **77%** | **94%** | 6.3 |
-| across 14 planted gaps, mean | 62% | 82% | 6.4 |
+| grade-6 "a fraction is a division" | **70%** | **94%** | 6.2 |
+| across 14 planted gaps, mean | 65% | 85% | 6.5 |
 
 Eight questions cannot be certain about one node in forty when a quarter of multiple-choice
 answers are guesses — so the tool reports its confidence rather than pretending. The number
-that matters for a learner is the second column: the damage chain shows a path, and landing
-on the neighbouring link still puts them in the right place.
+that matters for a learner is the second column: the damage chain shows a chain, and landing
+on the neighbouring link still puts them in the right place, with the repair path running
+through the real gap either way.
 
 > **Turn the language model off and the diagnosis still runs.** With graphs and probes
 > cached, the belief network, probe selection, root search and repair planning are pure
@@ -118,8 +120,9 @@ full guess-and-slip noise, and checks what comes back.
 
 ## Built with
 
-Next.js 15 · TypeScript · Tailwind v4 · Drizzle · Postgres · Supabase ·
-`@anthropic-ai/sdk` · `claude-opus-5` · Zod · Motion · Vercel
+Next.js 15 · TypeScript · Tailwind v4 · Drizzle · Postgres ·
+`@google/genai` · `gemini-3.1-pro-preview` · `gemini-3.5-flash` · `gemini-embedding-2` ·
+Zod · Motion · Vercel
 
 ## License
 

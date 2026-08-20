@@ -170,23 +170,22 @@ nodes with no reviewed probe or no clean way to isolate them.
 Against simulated learners with a planted gap, answering with the full guess-and-slip
 noise, 400 randomised runs each:
 
-| planted gap | exact | exact or adjacent | mean probes |
-|---|---|---|---|
-| `frac-is-division` (grade 6, the demo) | **77.0%** | **94.3%** | 6.3 |
-| `composition` (grade 10) | 76.5% | 82.0% | 5.5 |
-| `limit-concept` (grade 11) | 74.8% | 90.0% | 6.0 |
-| `frac-arithmetic` (grade 7) | 72.0% | 85.3% | 6.7 |
-| `integer-ops` (grade 6) | 40.3% | 74.0% | 7.6 |
-| `reciprocal` (grade 6) | 11.8% | 80.8% | 6.2 |
-| **mean over 14 planted gaps** | **61.7%** | **82.0%** | 6.4 |
+| planted gap | fragility | exact | exact or adjacent | mean probes |
+|---|---|---|---|---|
+| `function-notation` (grade 9) | 5 | 82.3% | 95.0% | 6.0 |
+| `simplify-rational` (grade 9) | 5 | 77.8% | 89.8% | 6.0 |
+| `inverse-function` (grade 10) | 3 | 77.8% | 88.3% | 6.5 |
+| `composition` (grade 10) | 3 | 77.5% | 84.3% | 6.5 |
+| `exponent-rules` (grade 8) | 3 | 71.8% | 90.3% | 6.4 |
+| `frac-is-division` (grade 6, the demo) | 5 | **69.8%** | **94.0%** | 6.2 |
+| `integer-ops` (grade 6) | 2 | 50.5% | 85.5% | 7.0 |
+| **mean over 14 planted gaps** | | **65.1%** | **84.7%** | 6.5 |
 
 Two honest notes. Eight noisy probes cannot be certain about one node in forty — that is an
 information bound, not an implementation gap, which is why the tool reports its confidence
-instead of asserting a single answer. And `reciprocal` is the interesting miss: the scan
-usually returns `frac-is-division`, its own direct prerequisite, because that concept
-carries three documented misconceptions to `reciprocal`'s one and the prior weights it
-accordingly. A diagnostic favouring the far commoner gap when the evidence is ambiguous is
-behaving correctly, and the damage chain shows both.
+instead of asserting a single answer. And the second column is the one that matters for a
+learner: the fracture screen shows a chain, so landing on the neighbouring link still puts
+them in the right place and the repair path still runs through the real gap.
 
 ### The probe budget
 

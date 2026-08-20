@@ -7,8 +7,8 @@
 | Framework | Next.js 15 (App Router) · TypeScript |
 | UI | Tailwind v4 · shadcn/ui |
 | Motion | Motion (framer-motion) · Canvas 2D for the depth gauge |
-| Database | Postgres (Supabase) · Drizzle ORM |
-| Model | `@anthropic-ai/sdk` · `claude-opus-5` · structured outputs via Zod |
+| Database | Postgres (Railway) · Drizzle ORM |
+| Model | `@google/genai` · Gemini 3.1 Pro / 3.5 Flash · structured outputs via Zod |
 | Auth | Anonymous session cookie — no signup |
 | Hosting | Vercel |
 
@@ -72,51 +72,60 @@ docs/
 
 ## Model calls
 
-Every call goes through one helper so prompt caching stays stable and cost stays observable.
+Every call goes through one helper, so schema handling, retries and the fallback to
+seeded content live in one place.
 
 ```ts
 // lib/content/client.ts
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { z } from "zod";
-
-const client = new Anthropic();
-
-export async function structured<T extends z.ZodTypeAny>(args: {
-  system: string;   // byte-stable across calls, or the cache never hits
+export async function structured<T extends z.ZodType>(args: {
+  system: string;   // byte-stable across calls, for the provider's implicit prefix cache
   user: string;     // everything that varies lives here
   schema: T;
-  effort?: "low" | "medium" | "high";
+  effort?: "low" | "high";
 }): Promise<z.infer<T>> {
-  const res = await client.messages.parse({
-    model: "claude-opus-5",
-    max_tokens: 16000,
-    thinking: { type: "adaptive" },
-    output_config: {
-      effort: args.effort ?? "medium",
-      format: zodOutputFormat(args.schema),
+  const response = await client().models.generateContent({
+    model: args.effort === "high" ? MODELS.reasoning : MODELS.fast,
+    contents: args.user,
+    config: {
+      systemInstruction: args.system,
+      responseMimeType: "application/json",
+      responseJsonSchema: z.toJSONSchema(args.schema, { target: "draft-7" }),
+      thinkingConfig: { thinkingLevel: args.effort === "high" ? "HIGH" : "LOW" },
     },
-    system: [{ type: "text", text: args.system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: args.user }],
   });
-
-  if (!res.parsed_output) throw new Error("structured output failed to parse");
-  return res.parsed_output;
+  return args.schema.parse(JSON.parse(response.text));   // declared once, enforced twice
 }
 ```
 
-Three things matter here. The system prompt must not vary by a single byte between calls
-or `cache_read_input_tokens` stays at zero — session ids and timestamps belong in `user`.
-Probe authoring runs at `effort: "low"` because it is easy and latency-sensitive; graph
-synthesis runs at `"high"` because it is hard and happens offline during seeding. And
-`claude-opus-5` thinks by default — `budget_tokens` is rejected, and assistant prefill is
-not available.
+The schema is written once and used twice — converted to JSON Schema to constrain
+decoding, then re-parsed on the way back. Constrained decoding makes malformed output
+unlikely, not impossible, and a probe that came back with three options where four were
+requested would silently corrupt the guess rate the belief update divides by.
+
+Two other things matter here. The system instruction must not vary by a byte between
+calls or the provider's implicit prefix cache never hits — session ids and timestamps
+belong in `user`. And effort is matched to the work: probe authoring runs fast because a
+learner is watching a spinner, graph synthesis runs on the reasoning model because it is
+hard and happens offline during seeding.
+
+### Failure is expected, and handled
+
+`ContentUnavailable` is thrown when authoring cannot produce something usable — no API
+key, repeated schema violations, a validation failure that survives a retry. Callers fall
+back to seeded content rather than surfacing an error, which is why the demo path holds
+with no network at all.
+
+Generated probes are validated beyond their schema before a learner ever sees them:
+exactly one correct option, every distractor tagged with a *distinct* known misconception,
+no duplicate option text. That last set of checks is not tidiness — two distractors
+embodying the same wrong idea means the learner's choice no longer identifies which idea
+they hold, and the repair lesson loses the thing it is written against.
 
 ## Running locally
 
 ```bash
 npm install
-cp .env.example .env       # add ANTHROPIC_API_KEY and DATABASE_URL
+cp .env.example .env       # add GEMINI_API_KEY and DATABASE_URL
 npm run db:push
 npm run dev
 ```

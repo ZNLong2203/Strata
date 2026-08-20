@@ -17,7 +17,7 @@ import { damageChain, planRepair, yearsBuried } from "./repair";
 import { entropy, isOscillating, rootPrior, rootScore, selectProbe, shouldStop, updateRootPosterior } from "./select";
 import { ancestorIndex } from "./graph";
 import type { BktParams, Observation, ProbeFormat, ScanState, SkillGraph } from "./types";
-import { DIAGNOSTIC_PARAMS, GUESS_RATE, SHARPEN_THRESHOLD } from "./types";
+import { DIAGNOSTIC_PARAMS, guessRateFor, SHARPEN_THRESHOLD } from "./types";
 
 /**
  * A scan opens with evidence already in hand: the learner failed the target. That is
@@ -34,7 +34,18 @@ export function startScan(graph: SkillGraph, learnerGrade: number): ScanState {
 
   // The prior is read off the belief state exactly once. From here the posterior is
   // carried forward by Bayes on each observation and never recomputed from beliefs.
-  const posterior = rootPrior(graph, belief);
+  //
+  // The opening failure is one of those observations, not a special case: every node
+  // hypothesis sits at or beneath the target and so predicts it, while "nothing is
+  // broken" has to explain it as a slip. Running it through the same likelihood is what
+  // makes the no-fracture prior an honest starting belief rather than a tuned constant.
+  const posterior = updateRootPosterior(
+    rootPrior(graph, belief),
+    ancestorIndex(graph),
+    graph.targetId,
+    false,
+    { ...DIAGNOSTIC_PARAMS, guess: 0.05 },
+  );
   return {
     graph,
     belief,
@@ -108,7 +119,7 @@ export function applyObservation(
   // The guess rate is a property of how the question was asked, not a global constant.
   const params: BktParams = {
     ...base,
-    guess: GUESS_RATE[observation.format ?? "mcq"],
+    guess: guessRateFor(observation.format ?? "mcq", observation.optionCount),
   };
 
   const belief = {

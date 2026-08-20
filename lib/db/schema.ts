@@ -1,0 +1,157 @@
+import { relations } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import type { Misconception, ProbeFormat, ScanStatus } from "@/lib/scan-engine/types";
+
+/* ── Content: shared by every learner ─────────────────────────────────── */
+
+export const subjects = pgTable("subjects", {
+  id: text("id").primaryKey(), // "math" | "cs" | "chem"
+  label: text("label").notNull(),
+  /** True once a hand-reviewed graph and probe set exist — the demo path requires it. */
+  seeded: boolean("seeded").notNull().default(false),
+});
+
+export const skillNodes = pgTable(
+  "skill_nodes",
+  {
+    id: text("id").primaryKey(), // "frac-is-division"
+    subjectId: text("subject_id").notNull(),
+    label: text("label").notNull(),
+    statement: text("statement").notNull(),
+    typicalGrade: integer("typical_grade").notNull(),
+    misconceptions: jsonb("misconceptions").$type<Misconception[]>().notNull(),
+    /** Used only to merge near-duplicate nodes out of generated graphs. */
+    embedding: jsonb("embedding").$type<number[]>(),
+  },
+  (t) => [index("skill_nodes_subject_idx").on(t.subjectId)],
+);
+
+/** u → v: u must be held before v. Direction matters; the DAG is not symmetric. */
+export const skillEdges = pgTable(
+  "skill_edges",
+  {
+    prereqId: text("prereq_id").notNull(),
+    nodeId: text("node_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.prereqId, t.nodeId] }),
+    index("skill_edges_node_idx").on(t.nodeId),
+  ],
+);
+
+export const probes = pgTable(
+  "probes",
+  {
+    id: text("id").primaryKey(),
+    nodeId: text("node_id").notNull(),
+    format: text("format").$type<ProbeFormat>().notNull(),
+    prompt: text("prompt").notNull(),
+    /** Each distractor names the misconception it embodies — never random noise. */
+    choices: jsonb("choices")
+      .$type<{ id: string; text: string; misconceptionId?: string }[]>(),
+    answerId: text("answer_id"),
+    /** Accepted answers for short-answer probes, normalised lower-case. */
+    acceptable: jsonb("acceptable").$type<string[]>(),
+    /** Hand-reviewed probes are preferred by the selector; the demo path uses only these. */
+    reviewed: boolean("reviewed").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("probes_node_idx").on(t.nodeId)],
+);
+
+/* ── Session: one learner, one scan ───────────────────────────────────── */
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    anonId: text("anon_id").notNull(), // strata_sid cookie — no accounts
+    subjectId: text("subject_id").notNull(),
+    targetNodeId: text("target_node_id").notNull(),
+    /** Returned verbatim on the Prove screen. The same question, not a similar one. */
+    seedQuestion: text("seed_question").notNull(),
+    learnerGrade: integer("learner_grade").notNull().default(12),
+    status: text("status").$type<ScanStatus | "repairing" | "proved">().notNull(),
+    rootNodeId: text("root_node_id"),
+    rootConfidence: real("root_confidence"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("sessions_anon_idx").on(t.anonId)],
+);
+
+export const observations = pgTable(
+  "observations",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    nodeId: text("node_id").notNull(),
+    probeId: text("probe_id").notNull(),
+    correct: boolean("correct").notNull(),
+    /**
+     * The most important column here. It turns "you were wrong" into "you were wrong in
+     * this particular way", and the repair lesson is written against it — so two learners
+     * failing the same node get different lessons.
+     */
+    chosenMisconceptionId: text("chosen_misconception_id"),
+    /** A correct answer under two seconds on hard material is a guess, and is discounted. */
+    latencyMs: integer("latency_ms"),
+    order: integer("order").notNull(),
+  },
+  (t) => [index("observations_session_idx").on(t.sessionId)],
+);
+
+/** One row per probe: replays the drill animation, and doubles as a debugging trace. */
+export const beliefSnapshots = pgTable(
+  "belief_snapshots",
+  {
+    sessionId: text("session_id").notNull(),
+    step: integer("step").notNull(),
+    can: jsonb("can").$type<Record<string, number>>().notNull(),
+    rootPosterior: jsonb("root_posterior").$type<Record<string, number>>().notNull(),
+    entropy: real("entropy").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.step] })],
+);
+
+export const repairSteps = pgTable(
+  "repair_steps",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    nodeId: text("node_id").notNull(),
+    order: integer("order").notNull(),
+    reframe: text("reframe").notNull(),
+    /** Key into the hand-built simulation registry. The model picks; it does not generate. */
+    simTemplate: text("sim_template"),
+    simParams: jsonb("sim_params").$type<Record<string, unknown>>(),
+    checkProbeId: text("check_probe_id"),
+    passed: boolean("passed").notNull().default(false),
+  },
+  (t) => [index("repair_steps_session_idx").on(t.sessionId)],
+);
+
+/* ── Relations ────────────────────────────────────────────────────────── */
+
+export const skillNodeRelations = relations(skillNodes, ({ many, one }) => ({
+  probes: many(probes),
+  subject: one(subjects, { fields: [skillNodes.subjectId], references: [subjects.id] }),
+}));
+
+export const probeRelations = relations(probes, ({ one }) => ({
+  node: one(skillNodes, { fields: [probes.nodeId], references: [skillNodes.id] }),
+}));
+
+export const sessionRelations = relations(sessions, ({ many }) => ({
+  observations: many(observations),
+  repairSteps: many(repairSteps),
+}));

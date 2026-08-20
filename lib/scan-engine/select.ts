@@ -14,6 +14,7 @@ import { ancestorIndex, candidateSet, prereqsOf } from "./graph";
 import type { Belief, BktParams, SkillGraph } from "./types";
 import {
   CONFIDENCE_TO_STOP,
+  MIN_PROBES_BEFORE_SOLID,
   NO_FRACTURE,
   NO_FRACTURE_PRIOR,
   SOLID_POSTERIOR,
@@ -108,17 +109,18 @@ export function rootPrior(g: SkillGraph, belief: Belief): Record<string, number>
 }
 
 /**
- * How failure-prone a concept is, read off the number of documented misconceptions.
+ * How failure-prone a concept is. Real domain knowledge, and it belongs in the prior:
+ * gaps are not uniformly distributed across a curriculum, and a flat prior throws away
+ * the best evidence available before a single question is asked.
  *
- * This is real domain knowledge already sitting in the seed data and it belongs in the
- * prior. "A fraction is a division" carries three well-known wrong readings; "place
- * value" carries one. Gaps are not uniformly distributed across a curriculum, and a flat
- * prior throws away the single best piece of evidence available before any question is
- * asked.
+ * Reads the authored 1–5 rating, centred on 3 so an unrated node is neutral. It used to
+ * be inferred from the number of documented misconceptions, which turned out to measure
+ * authoring effort rather than learners — 41 of 42 nodes carried exactly one, so the
+ * prior favoured the single row that had been written out properly.
  */
 export function fragility(g: SkillGraph, v: string): number {
-  const count = g.nodes[v]?.misconceptions.length ?? 1;
-  return 1 + 0.4 * (count - 1);
+  const rating = g.nodes[v]?.fragility ?? 3;
+  return 1 + 0.25 * (rating - 3);
 }
 
 export function entropy(p: Record<string, number>): number {
@@ -412,7 +414,8 @@ export function shouldStop(
   // no-fracture hypothesis outweighs every individual node simply because the node mass
   // is spread across forty of them — leading with it there would end every scan before
   // the first question. It only wins once correct answers have actually earned it.
-  if (none > SOLID_POSTERIOR || (asked.length >= MAX_PROBES && none > confidence)) {
+  const enoughAsked = asked.length >= MIN_PROBES_BEFORE_SOLID;
+  if (enoughAsked && (none > SOLID_POSTERIOR || (asked.length >= MAX_PROBES && none > confidence))) {
     return { stop: true, reason: "solid" };
   }
 
