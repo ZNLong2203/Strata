@@ -10,6 +10,7 @@ export type PresentableProbe = {
   nodeId: string;
   format: ProbeFormat;
   prompt: string;
+  code?: string;
   choices?: { id: string; text: string; misconceptionId?: string }[];
   answerId?: string;
   acceptable?: string[];
@@ -41,6 +42,7 @@ export async function getProbe(
       nodeId: stored.nodeId,
       format: stored.format,
       prompt: stored.prompt,
+      code: stored.code ?? undefined,
       choices: stored.choices ?? undefined,
       answerId: stored.answerId ?? undefined,
       acceptable: stored.acceptable ?? undefined,
@@ -61,6 +63,7 @@ export async function getProbe(
       nodeId: alternate.nodeId,
       format: alternate.format,
       prompt: alternate.prompt,
+      code: alternate.code ?? undefined,
       choices: alternate.choices ?? undefined,
       answerId: alternate.answerId ?? undefined,
       acceptable: alternate.acceptable ?? undefined,
@@ -82,6 +85,7 @@ export async function getProbe(
         nodeId,
         format: "mcq",
         prompt: authored.probe.prompt,
+        code: authored.probe.code,
         choices: authored.probe.choices,
         answerId: authored.probe.answerId,
         reviewed: false,
@@ -93,9 +97,17 @@ export async function getProbe(
   const acceptable = authored.probe.acceptable.map((a) => a.trim().toLowerCase());
   await db
     .insert(schema.probes)
-    .values({ id, nodeId, format: "short", prompt: authored.probe.prompt, acceptable, reviewed: false })
+    .values({
+      id,
+      nodeId,
+      format: "short",
+      prompt: authored.probe.prompt,
+      code: authored.probe.code,
+      acceptable,
+      reviewed: false,
+    })
     .onConflictDoNothing();
-  return { id, nodeId, format: "short", prompt: authored.probe.prompt, acceptable };
+  return { id, nodeId, format: "short", prompt: authored.probe.prompt, code: authored.probe.code, acceptable };
 }
 
 /** Which nodes already have a stored probe — feeds probe quality in the selector. */

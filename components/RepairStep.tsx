@@ -141,7 +141,7 @@ export function RepairStep({
             <button
               type="submit"
               disabled={answer.trim() === ""}
-              className="display border-rule bg-rule text-paper hover:bg-moss border-2 px-6 py-3 text-sm font-bold tracking-wide uppercase transition-colors disabled:opacity-25"
+              className="display border-rule bg-rule text-paper hover:bg-moss border-2 px-6 py-3 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
             >
               {stepIndex + 1 === totalSteps ? "Seal it" : "Next layer"}
             </button>

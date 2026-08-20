@@ -37,8 +37,8 @@ export default async function FractureScreen({
       subject={SUBJECT_LABELS[session.subjectId]}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >
-      <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">
-        <div>
+      <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">
+        <div className="min-w-0 flex-1">
           <p className="label text-fracture">Root fracture located</p>
 
           <h1 className="display mt-4 text-[1.7rem] leading-[1.2] font-semibold sm:text-[2.15rem]">
@@ -98,7 +98,7 @@ export default async function FractureScreen({
             }))}
           phase="found"
           fractureGrade={root?.typicalGrade}
-          className="max-lg:max-w-[11rem]"
+          className="w-[12.5rem] shrink-0 max-lg:w-full max-lg:max-w-[12.5rem]"
         />
       </div>
     </Sheet>

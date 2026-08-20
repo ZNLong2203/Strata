@@ -36,8 +36,23 @@ export const ProbeChoiceSchema = z.object({
   misconceptionId: z.string().optional(),
 });
 
+/**
+ * A snippet the question is about.
+ *
+ * Required whenever a probe refers to "a function", "this code" or "the following" —
+ * asking what a recursive function does without showing the function is asking the student
+ * to imagine one, which measures their imagination rather than the concept.
+ */
+const CodeField = z
+  .string()
+  .optional()
+  .describe(
+    "The exact code the question refers to, if any. Plain source, 3-8 lines, no fences, no commentary",
+  );
+
 export const GeneratedProbeSchema = z.object({
   prompt: z.string().describe("Answerable in under 25 seconds with no calculator"),
+  code: CodeField,
   /**
    * Three or four, never padded. A node with only two documented misconceptions can
    * support three honest options; forcing a fourth makes the model reuse a misconception
@@ -51,6 +66,7 @@ export const GeneratedProbeSchema = z.object({
 
 export const GeneratedShortProbeSchema = z.object({
   prompt: z.string().describe("Answerable in one word or one number, no calculator"),
+  code: CodeField,
   acceptable: z
     .array(z.string())
     .min(1)

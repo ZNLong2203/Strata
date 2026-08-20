@@ -33,9 +33,17 @@ Rules, in order of importance:
    misconception's id. Never write filler options. Which wrong answer a student picks is
    the signal we act on.
 3. TWENTY-FIVE SECONDS. No calculator, no multi-step arithmetic, no long reading.
-4. PLAIN LANGUAGE. A student two grades below the target concept should understand what
+4. SHOW THE THING YOU ARE ASKING ABOUT. If the question mentions a function, a loop, a
+   variable, an expression or "the following code", put that code in the \`code\` field —
+   short, runnable-looking, three to eight lines. Asking what a recursive function does
+   without showing the function measures the student's imagination, not the concept, and
+   two students will picture two different functions.
+
+   For programming concepts, prefer a concrete snippet over an abstract description almost
+   always. For arithmetic, only include \`code\` if there is genuinely code to show.
+5. PLAIN LANGUAGE. A student two grades below the target concept should understand what
    is being asked, even if they cannot answer it.
-5. NO GIVEAWAYS. Do not restate the concept in the question. Test whether they hold it,
+6. NO GIVEAWAYS. Do not restate the concept in the question. Test whether they hold it,
    do not remind them of it.
 
 Reply only with the requested JSON.`;

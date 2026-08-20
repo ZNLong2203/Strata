@@ -53,8 +53,8 @@ export default async function RepairScreen({
       sessionId={sessionId}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >
-      <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">
-        <div>
+      <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">
+        <div className="min-w-0 flex-1">
           <RepairStep
             lesson={lesson}
             stepIndex={current.order}
@@ -85,7 +85,7 @@ export default async function RepairScreen({
           }))}
           phase="healing"
           fractureGrade={state.graph.nodes[step.rootId]?.typicalGrade}
-          className="max-lg:max-w-[11rem]"
+          className="w-[12.5rem] shrink-0 max-lg:w-full max-lg:max-w-[12.5rem]"
         />
 
         <span className="sr-only">

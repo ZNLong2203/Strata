@@ -112,6 +112,15 @@ strip fixes the second half: a student who can see "Prove" waiting at the end kn
 finishes with the question they walked in with, which is worth knowing while answering
 question four.
 
+## Show the thing you are asking about
+
+A probe that mentions a function, a loop or "the following code" carries that code, and the
+question renders it above the options in a bordered monospace block. Without it the probe
+measures the student's imagination — asking what happens when a recursive function hits its
+base case, with no function on screen, has two students picturing two different functions
+and answering about neither. 49 of 50 computer-science probes carry a snippet; none of the
+84 mathematics probes do, because there is nothing to show.
+
 ## Print artefacts
 
 Paper is not flat, and a light theme without texture reads as a repaint rather than a

@@ -79,6 +79,14 @@ export function ProbeCard({
         {probe.prompt}
       </h1>
 
+      {/* The thing the question is about, when there is one. A question that mentions a
+          function has to show the function, or two students picture two different ones. */}
+      {probe.code && (
+        <pre className="border-rule bg-paper-raised overflow-x-auto border-l-4 px-4 py-3 font-mono text-[13.5px] leading-relaxed">
+          <code>{probe.code}</code>
+        </pre>
+      )}
+
       {probe.format === "mcq" ? (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {probe.choices?.map((choice, index) => {
@@ -125,7 +133,7 @@ export function ProbeCard({
       <button
         type="submit"
         disabled={disabled}
-        className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-25"
+        className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
       >
         {submitting ? "Drilling…" : "Answer"}
       </button>

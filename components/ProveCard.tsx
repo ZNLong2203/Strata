@@ -51,7 +51,7 @@ export function ProveCard({
       <button
         type="submit"
         disabled={selected === null}
-        className="display border-rule bg-rule text-paper hover:bg-moss w-fit border-2 px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors disabled:opacity-25"
+        className="display border-rule bg-rule text-paper hover:bg-moss w-fit border-2 px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
       >
         Answer
       </button>

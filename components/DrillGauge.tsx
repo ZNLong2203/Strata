@@ -73,7 +73,7 @@ export function DrillGauge(props: DrillGaugeProps) {
 
   return (
     <figure
-      className={`relative m-0 select-none ${className ?? ""}`}
+      className={`border-rule bg-paper-raised relative m-0 border-2 p-3 select-none ${className ?? ""}`}
       aria-label={
         phase === "drilling"
           ? `Drilling at grade ${currentGrade ?? "unknown"}`
@@ -82,11 +82,12 @@ export function DrillGauge(props: DrillGaugeProps) {
     >
       <RockDust trigger={burst} className="pointer-events-none absolute inset-0 h-full w-full" />
 
-      <figcaption className="label text-ink-faint border-rule mb-0 border-b pb-1.5">
-        Core log
+      <figcaption className="label text-ink-faint border-rule mb-0 flex items-baseline justify-between border-b pb-1.5">
+        <span>Core log</span>
+        <span className="text-ink-faint/70">{grades.length} beds</span>
       </figcaption>
 
-      <ol className={`border-rule mt-2 border-x border-b ${shudder ? "shudder" : ""}`}>
+      <ol className={`border-rule mt-2.5 border-2 ${shudder ? "shudder" : ""}`}>
         {grades.map((grade) => {
           const state = bedState(grade, props);
           const drilled = state !== "unlogged";
@@ -94,7 +95,7 @@ export function DrillGauge(props: DrillGaugeProps) {
           return (
             <li
               key={grade}
-              className={`border-rule relative flex h-9 items-center gap-2 border-t px-2 transition-colors duration-500 ${
+              className={`border-rule relative flex h-9 items-center gap-2 px-2 not-first:border-t transition-colors duration-500 ${
                 drilled ? `${BED_FILL[grade] ?? "bg-bed-8"} grain` : "bg-paper-raised"
               }`}
             >
@@ -139,15 +140,17 @@ export function DrillGauge(props: DrillGaugeProps) {
         })}
       </ol>
 
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <div>
-          <p className={`numeral ${phase === "drilling" ? "text-ink" : "text-fracture"}`}>
-            {readout === null ? "––" : String(readout).padStart(2, "0")}
-          </p>
-          <p className="label text-ink-faint mt-1">
-            {phase === "drilling" ? "Grade · drilling" : phase === "healing" ? "Grade · sealing" : "Grade · fracture"}
-          </p>
-        </div>
+      <div className="border-rule mt-2.5 border-t pt-2.5">
+        <p className={`numeral ${phase === "drilling" ? "text-ink" : "text-fracture"}`}>
+          {readout === null ? "––" : String(readout).padStart(2, "0")}
+        </p>
+        <p className="label text-ink-faint mt-1.5">
+          {phase === "drilling"
+            ? "Grade · drilling"
+            : phase === "healing"
+              ? "Grade · sealing"
+              : "Grade · fracture"}
+        </p>
       </div>
     </figure>
   );

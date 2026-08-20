@@ -43,7 +43,7 @@ export default async function ScanScreen({
       subject={SUBJECT_LABELS[session.subjectId]}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >
-      <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">
+      <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-center lg:gap-14">
         <ProbeCard
           probe={probe}
           sessionId={sessionId}
@@ -57,7 +57,7 @@ export default async function ScanScreen({
           currentGrade={currentGrade}
           visited={visited}
           phase="drilling"
-          className="max-lg:max-w-[11rem]"
+          className="w-[12.5rem] shrink-0 max-lg:w-full max-lg:max-w-[12.5rem]"
         />
       </div>
     </Sheet>

@@ -56,6 +56,8 @@ export const probes = pgTable(
     nodeId: text("node_id").notNull(),
     format: text("format").$type<ProbeFormat>().notNull(),
     prompt: text("prompt").notNull(),
+    /** The snippet the question is about, when there is one. Rendered above the options. */
+    code: text("code"),
     /** Each distractor names the misconception it embodies — never random noise. */
     choices: jsonb("choices")
       .$type<{ id: string; text: string; misconceptionId?: string }[]>(),
