@@ -6,6 +6,9 @@ import { db, schema } from "@/lib/db";
 import { authorLesson } from "@/lib/content/lesson-author";
 import { ContentUnavailable } from "@/lib/content/client";
 import { replayScan } from "@/lib/session";
+import { authorProveOptions } from "@/lib/content/prove-author";
+import { getGraph } from "@/lib/graphs";
+import { SEED_QUESTIONS } from "@/data/seed/questions";
 import type { GeneratedLesson } from "@/lib/content/schemas";
 
 /**
@@ -141,8 +144,54 @@ export async function completeRepairStep(formData: FormData) {
     .where(eq(schema.repairSteps.sessionId, sessionId))
     .orderBy(asc(schema.repairSteps.order));
 
-  if (remaining.every((step) => step.passed)) redirect(`/scan/${sessionId}/prove`);
+  if (remaining.every((step) => step.passed)) {
+    await prepareProof(sessionId);
+    redirect(`/scan/${sessionId}/prove`);
+  }
   redirect(`/scan/${sessionId}/repair`);
+}
+
+/**
+ * Write the Prove options now, in the action, rather than while rendering the page.
+ *
+ * Generating content as a side effect of a render is the mistake underneath a bug that
+ * only appeared in production: the page streamed its loading shell, the model call never
+ * finished, and nothing was ever stored — while the same code took seven seconds and worked
+ * on a laptop. A page render should read; an action can take its time.
+ *
+ * Failure is not fatal. Prove falls back to generating on demand, and past that to handing
+ * the question back to be worked on paper.
+ */
+async function prepareProof(sessionId: string): Promise<void> {
+  const [session] = await db
+    .select()
+    .from(schema.sessions)
+    .where(eq(schema.sessions.id, sessionId))
+    .limit(1);
+
+  if (!session || session.proveOptions?.length) return;
+
+  const curated =
+    SEED_QUESTIONS.find((q) => q.id === session.seedQuestionId) ??
+    SEED_QUESTIONS.find((q) => q.question === session.seedQuestion);
+
+  try {
+    const options = curated
+      ? curated.proveOptions.map(({ id, text, correct }) => ({ id, text, correct }))
+      : await authorProveOptions({
+          question: session.seedQuestion,
+          rootStatement: session.rootNodeId
+            ? getGraph(session.subjectId).nodes[session.rootNodeId]?.statement
+            : undefined,
+        });
+
+    await db
+      .update(schema.sessions)
+      .set({ proveOptions: options, seedQuestionId: curated?.id ?? null })
+      .where(eq(schema.sessions.id, sessionId));
+  } catch (error) {
+    console.error("[strata] could not prepare the proof", error);
+  }
 }
 
 export { ContentUnavailable };

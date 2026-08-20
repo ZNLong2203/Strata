@@ -86,9 +86,13 @@ export default async function ProveScreen({
 /**
  * The four options for this session's question, whatever it came from.
  *
- * Curated questions carry hand-written options — the one place in the product where being
- * right matters most, so they are not generated. Anything typed or photographed has them
- * written once, here, and stored: a reload must show the same four in the same order.
+ * Normally already stored: finishing the repair writes them in the action, because
+ * generating during a render is a side effect a render should not have — it worked locally
+ * and silently produced nothing in production, where the shell streamed and the model call
+ * never landed.
+ *
+ * This is the fallback for someone arriving here another way. Curated questions carry
+ * hand-written options, the one place in the product where being right matters most.
  */
 async function ensureProveOptions(
   session: typeof schema.sessions.$inferSelect,
