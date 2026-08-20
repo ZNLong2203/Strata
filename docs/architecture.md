@@ -34,13 +34,13 @@
 │            │                              │                          │
 │   ┌────────▼───────────┐        ┌─────────▼──────────┐               │
 │   │  lib/content/      │        │  lib/sims/         │               │
-│   │  calls Claude      │        │  hand-built React  │               │
+│   │  calls Gemini      │        │  hand-built React  │               │
 │   └────────────────────┘        └────────────────────┘               │
 └─────────────────┬────────────────────────────────────────────────────┘
                   │
         ┌─────────┴─────────┐
         ▼                   ▼
-    Postgres           Claude API
+    Postgres           Gemini API
 ```
 
 `lib/scan-engine/` does not import from `lib/content/`. That is enforced by a lint rule,

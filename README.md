@@ -104,7 +104,7 @@ during diagnosis: **[docs/algorithms.md](docs/algorithms.md)**.
 
 ```bash
 npm install
-cp .env.example .env      # ANTHROPIC_API_KEY, DATABASE_URL
+cp .env.example .env      # GEMINI_API_KEY, DATABASE_URL
 npm run db:push
 npm run dev
 ```

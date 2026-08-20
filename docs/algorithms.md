@@ -30,7 +30,7 @@ type SkillNode = {
 };
 ```
 
-Claude (`claude-opus-5`) generates the graph through structured outputs. Generated graphs
+Gemini 3.1 Pro generates the graph through structured outputs. Generated graphs
 hallucinate, so no graph is trusted before passing three guards:
 
 **Cycle rejection.** A prerequisite relation cannot contain a cycle. Topological sort must
