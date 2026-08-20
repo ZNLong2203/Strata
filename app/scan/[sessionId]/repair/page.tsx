@@ -8,6 +8,7 @@ import { RepairStep, type RepairLesson } from "@/components/RepairStep";
 import { DrillGauge } from "@/components/DrillGauge";
 import { gradeLadder } from "@/lib/graphs";
 import { replayScan } from "@/lib/session";
+import { renderMath } from "@/lib/math";
 
 export const dynamic = "force-dynamic";
 
@@ -67,11 +68,13 @@ export default async function RepairScreen({
             action={completeRepairStep}
           />
 
+          {/* Was faint uppercase mono and read as a caption rather than a control — the
+              only way back from the longest screen in the product needs to look clickable. */}
           <Link
             href={`/scan/${sessionId}/fracture`}
-            className="label text-ink-faint hover:text-ink mt-10 inline-block transition-colors"
+            className="border-hairline text-ink-mid hover:border-rule hover:text-ink mt-10 inline-flex items-center gap-2 border-2 px-4 py-2 text-[14px] font-medium transition-colors"
           >
-            ← Back to the fracture
+            <span aria-hidden="true">←</span> Back to the fracture
           </Link>
         </div>
 
@@ -117,18 +120,21 @@ function decodeLesson(row: typeof schema.repairSteps.$inferSelect): RepairLesson
     ? __predictOptions.map(String).slice(0, 3)
     : [];
 
+  const predictOptions = options.length === 3 ? options : ["More", "Less", "No change"];
+
   return {
-    reframe: row.reframe,
     simTemplate: row.simTemplate ?? "",
     simParams,
-    predictQuestion:
+    predictAnswerIndex: typeof __predictAnswerIndex === "number" ? __predictAnswerIndex : 0,
+    reframeHtml: renderMath(row.reframe),
+    predictQuestionHtml: renderMath(
       typeof __predictQuestion === "string"
         ? __predictQuestion
         : "What do you expect to happen here?",
-    predictOptions: options.length === 3 ? options : ["More", "Less", "No change"],
-    predictAnswerIndex:
-      typeof __predictAnswerIndex === "number" ? __predictAnswerIndex : 0,
-    checkQuestion:
+    ),
+    predictOptionsHtml: predictOptions.map(renderMath),
+    checkQuestionHtml: renderMath(
       typeof __checkQuestion === "string" ? __checkQuestion : "Say it back in your own words.",
+    ),
   };
 }

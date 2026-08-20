@@ -68,9 +68,9 @@ export function Sheet({
             {back && (
               <Link
                 href={back.href as never}
-                className="label text-ink-faint hover:text-rust transition-colors"
+                className="border-hairline text-ink-mid hover:border-rule hover:text-ink inline-flex items-center gap-1.5 border px-2.5 py-1 text-[12.5px] font-medium transition-colors"
               >
-                ← {back.label}
+                <span aria-hidden="true">←</span> {back.label}
               </Link>
             )}
           </div>

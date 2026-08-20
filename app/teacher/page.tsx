@@ -2,6 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { Sheet } from "@/components/Sheet";
+import { Typeset } from "@/components/Typeset";
 import { loadGraph } from "@/lib/graphs";
 
 export const dynamic = "force-dynamic";
@@ -117,7 +118,7 @@ export default async function TeacherView() {
 
       {leaderNode && (
         <p className="text-ink-mid mt-5 max-w-2xl text-[17px] leading-relaxed">
-          Most of them on the same idea: “{leaderNode.statement}” — normally taught{" "}
+          Most of them on the same idea: “<Typeset text={leaderNode.statement} />” — normally taught{" "}
           {yearsBack} years before the material they are failing now. Re-teaching this
           week&apos;s chapter will not reach any of them.
         </p>
@@ -178,18 +179,18 @@ export default async function TeacherView() {
               return (
                 <li key={nodeId} className="border-hairline bg-paper-raised border-2 p-4">
                   <div className="flex items-baseline justify-between gap-4">
-                    <p className="display text-[16px] font-semibold">{node?.label ?? nodeId}</p>
+                    <Typeset as="p" className="display text-[16px] font-semibold" text={node?.label ?? nodeId} />
                     <p className="label text-ink-faint shrink-0">
                       {count} student{count === 1 ? "" : "s"} · grade {node?.typicalGrade}
                     </p>
                   </div>
-                  <p className="text-ink-mid mt-1.5 text-[14px]">{node?.statement}</p>
+                  <Typeset as="p" className="text-ink-mid mt-1.5 text-[14px]" text={node?.statement ?? ""} />
                   {misconceptions.length > 0 && (
                     <ul className="border-hairline mt-3 flex flex-col gap-1 border-t pt-2.5">
                       {misconceptions.map(([id, n]) => (
                         <li key={id} className="text-ink-faint font-mono text-[11.5px]">
                           <span className="text-rust">{n}×</span>{" "}
-                          {node?.misconceptions.find((m) => m.id === id)?.text ?? id}
+                          <Typeset text={node?.misconceptions.find((m) => m.id === id)?.text ?? id} />
                         </li>
                       ))}
                     </ul>

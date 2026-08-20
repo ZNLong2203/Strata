@@ -6,6 +6,7 @@ import {
 } from "@/app/actions/start";
 import { StartForms } from "@/components/StartForms";
 import { Sheet } from "@/components/Sheet";
+import { Typeset } from "@/components/Typeset";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
 import { getGraph } from "@/lib/graphs";
 import { ancestors } from "@/lib/scan-engine/graph";
@@ -77,10 +78,15 @@ export default function SeedScreen() {
                       type="submit"
                       className="border-hairline bg-paper-raised hover:border-rule flex h-full w-full flex-col border-2 p-4 text-left transition-colors"
                     >
-                      <p className="font-mono text-[14px] leading-relaxed whitespace-pre-wrap">
-                        {seed.question}
-                      </p>
-                      <p className="text-ink-mid mt-2.5 text-[14px]">{seed.verdict}</p>
+                      {/* Code keeps its monospace and its newlines; maths gets typeset. */}
+                      {seed.subject === "cs" ? (
+                        <p className="font-mono text-[14px] leading-relaxed whitespace-pre-wrap">
+                          {seed.question}
+                        </p>
+                      ) : (
+                        <Typeset as="p" className="text-[17px] leading-relaxed" text={seed.question} />
+                      )}
+                      <Typeset as="p" className="text-ink-mid mt-2.5 text-[14px]" text={seed.verdict} />
                       <p className="label text-ink-faint border-hairline mt-auto border-t pt-2.5">
                         <span className="text-rust">{beneath.size} concepts</span> beneath ·
                         deepest gr {String(deepest).padStart(2, "0")}

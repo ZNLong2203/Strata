@@ -13,13 +13,18 @@ import { SimSurface } from "./sims";
  * locked until they commit, and a wrong prediction is not punished — it is the point.
  */
 export type RepairLesson = {
-  reframe: string;
   simTemplate: string;
   simParams: Record<string, unknown>;
-  predictQuestion: string;
-  predictOptions: string[];
   predictAnswerIndex: number;
-  checkQuestion: string;
+  /**
+   * Typeset on the server. Lessons are written by a model and routinely contain fractions;
+   * passing the source down would print `$\frac{1}{n}$` at a student on the screen they
+   * read most carefully.
+   */
+  reframeHtml: string;
+  predictQuestionHtml: string;
+  predictOptionsHtml: string[];
+  checkQuestionHtml: string;
 };
 
 type Phase = "predict" | "observe" | "check";
@@ -59,15 +64,19 @@ export function RepairStep({
         <p className="label text-ink-faint text-right">{nodeLabel}</p>
       </header>
 
-      <p className="display border-rust border-l-4 pl-5 text-xl leading-snug font-semibold text-balance">
-        {lesson.reframe}
-      </p>
+      <p
+        className="display border-rust border-l-4 pl-5 text-xl leading-snug font-semibold text-balance"
+        dangerouslySetInnerHTML={{ __html: lesson.reframeHtml }}
+      />
 
       {/* ── Predict ─────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
-        <p className="text-ink-mid text-[15px]">{lesson.predictQuestion}</p>
+        <p
+          className="text-ink-mid text-[15px]"
+          dangerouslySetInnerHTML={{ __html: lesson.predictQuestionHtml }}
+        />
         <div className="flex flex-col gap-2">
-          {lesson.predictOptions.map((option, index) => {
+          {lesson.predictOptionsHtml.map((option, index) => {
             const chosen = predicted === index;
             const revealed = phase !== "predict";
             const isAnswer = index === lesson.predictAnswerIndex;
@@ -91,7 +100,7 @@ export function RepairStep({
                         : "border-hairline bg-paper-raised text-ink-mid hover:border-rule hover:text-ink"
                 }`}
               >
-                {option}
+                <span dangerouslySetInnerHTML={{ __html: option }} />
               </button>
             );
           })}
@@ -129,7 +138,10 @@ export function RepairStep({
         <form action={action} className="border-rule flex flex-col gap-3 border-t pt-6">
           <input type="hidden" name="sessionId" value={sessionId} />
           <input type="hidden" name="stepId" value={stepId} />
-          <p className="text-ink-mid text-[15px]">{lesson.checkQuestion}</p>
+          <p
+            className="text-ink-mid text-[15px]"
+            dangerouslySetInnerHTML={{ __html: lesson.checkQuestionHtml }}
+          />
           <div className="flex gap-3">
             <input
               name="answer"

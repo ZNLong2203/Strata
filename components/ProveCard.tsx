@@ -4,13 +4,15 @@ import { useState } from "react";
 
 export function ProveCard({
   sessionId,
-  question,
+  questionHtml,
+  isCode,
   options,
   action,
 }: {
   sessionId: string;
-  question: string;
-  options: { id: string; text: string }[];
+  questionHtml: string;
+  isCode: boolean;
+  options: { id: string; text: string; html: string }[];
   action: (formData: FormData) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -20,9 +22,12 @@ export function ProveCard({
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="answer" value={selected ?? ""} />
 
-      <p className="border-rust bg-paper-raised border-l-4 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
-        {question}
-      </p>
+      <p
+        className={`border-rust bg-paper-raised border-l-4 py-4 pl-5 leading-relaxed ${
+          isCode ? "font-mono text-[15px] whitespace-pre-wrap" : "text-[19px]"
+        }`}
+        dangerouslySetInnerHTML={{ __html: questionHtml }}
+      />
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         {options.map((option, index) => {
@@ -42,7 +47,7 @@ export function ProveCard({
               <span className="border-hairline text-ink-faint flex h-5 w-5 shrink-0 items-center justify-center border font-sans text-[10px] font-bold">
                 {index + 1}
               </span>
-              {option.text}
+              <span dangerouslySetInnerHTML={{ __html: option.html }} />
             </button>
           );
         })}

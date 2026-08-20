@@ -14,7 +14,7 @@ import type { DamageLink } from "@/lib/scan-engine/repair";
  * Bottom to top matters. Revealing downward would read as the tool searching. Revealing
  * upward reads as the damage spreading, which is what actually happened.
  */
-export function DamageChain({ links }: { links: DamageLink[] }) {
+export function DamageChain({ links }: { links: (DamageLink & { labelHtml?: string })[] }) {
   const reduced = useReducedMotion();
   const bottomUp = [...links].reverse();
 
@@ -62,7 +62,13 @@ export function DamageChain({ links }: { links: DamageLink[] }) {
                   isBroken ? "text-fracture font-semibold" : "text-ink-mid"
                 }`}
               >
-                {link.isTarget ? "the question you just failed" : link.label}
+                {link.isTarget ? (
+                  "the question you just failed"
+                ) : link.labelHtml ? (
+                  <span dangerouslySetInnerHTML={{ __html: link.labelHtml }} />
+                ) : (
+                  link.label
+                )}
               </span>
               {link.isRoot && (
                 <span className="bg-fracture text-paper px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em]">

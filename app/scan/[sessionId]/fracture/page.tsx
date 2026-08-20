@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { DamageChain } from "@/components/DamageChain";
 import { DrillGauge } from "@/components/DrillGauge";
 import { Sheet } from "@/components/Sheet";
+import { Typeset } from "@/components/Typeset";
 import { gradeLadder } from "@/lib/graphs";
 import { replayScan } from "@/lib/session";
 import { damageChain } from "@/lib/scan-engine";
+import { renderMath } from "@/lib/math";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,10 @@ export default async function FractureScreen({
     return <SoundFoundation sessionId={sessionId} deepest={deepest} />;
   }
 
-  const links = damageChain(state.graph, state.belief, step.path);
+  const links = damageChain(state.graph, state.belief, step.path).map((l) => ({
+    ...l,
+    labelHtml: renderMath(l.label),
+  }));
   const root = state.graph.nodes[step.rootId];
 
   return (
@@ -42,7 +47,7 @@ export default async function FractureScreen({
           <p className="label text-fracture">Root fracture located</p>
 
           <h1 className="display mt-4 text-[1.7rem] leading-[1.2] font-semibold sm:text-[2.15rem]">
-            “{root?.statement}”
+            “<Typeset text={root?.statement ?? ""} />”
           </h1>
 
           <dl className="border-rule mt-6 grid grid-cols-2 gap-x-8 gap-y-4 border-y py-4 sm:grid-cols-4">

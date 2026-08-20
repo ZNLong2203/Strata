@@ -7,6 +7,7 @@ import { submitProof } from "@/app/actions/prove";
 import { replayScan } from "@/lib/session";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
 import { Sheet } from "@/components/Sheet";
+import { renderMath } from "@/lib/math";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export default async function ProveScreen({
       <Sealed
         sessionId={sessionId}
         question={session.seedQuestion}
+        isCode={session.subjectId === "cs"}
         patched={steps.length}
         years={years}
         rootLabel={root?.label ?? "the root idea"}
@@ -68,8 +70,9 @@ export default async function ProveScreen({
 
       <ProveCard
         sessionId={sessionId}
-        question={session.seedQuestion}
-        options={seed.proveOptions.map(({ id, text }) => ({ id, text }))}
+        questionHtml={renderMath(session.seedQuestion)}
+        isCode={session.subjectId === "cs"}
+        options={seed.proveOptions.map(({ id, text }) => ({ id, text, html: renderMath(text) }))}
         action={submitProof}
       />
     </Sheet>
@@ -79,12 +82,14 @@ export default async function ProveScreen({
 function Sealed({
   sessionId,
   question,
+  isCode,
   patched,
   years,
   rootLabel,
 }: {
   sessionId: string;
   question: string;
+  isCode: boolean;
   patched: number;
   years: number;
   rootLabel: string;
@@ -97,9 +102,12 @@ function Sealed({
         You used to get this wrong.
       </h1>
 
-      <p className="border-moss bg-paper-raised mt-7 border-l-4 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
-        {question}
-      </p>
+      <p
+        className={`border-moss bg-paper-raised mt-7 border-l-4 py-4 pl-5 leading-relaxed ${
+          isCode ? "font-mono text-[15px] whitespace-pre-wrap" : "text-[19px]"
+        }`}
+        dangerouslySetInnerHTML={{ __html: renderMath(question) }}
+      />
 
       <dl className="border-rule mt-7 grid grid-cols-3 gap-6 border-y py-4">
         {[
