@@ -190,6 +190,18 @@ breakdown by kind and by day.
 
 ## Deploying
 
+`GET /api/health` reports what a deployment can actually do — database reachable, subjects
+seeded, classroom cohort present, sample photo fetchable — and returns 503 when any of it is
+missing, with the command that fixes it. It reports capability, never configuration: whether
+a key is set, never what it is.
+
+It exists because the difference between a laptop and a deployment is the worst place for a
+bug to live, and this project shipped one: the sample photo was read from `public/` on disk,
+which works locally and fails in production, because files there are served by the CDN and
+are not on the serverless function's filesystem. Nothing in the UI could have told you that.
+
+
+
 The app is a standard Next.js project with two environment variables. On Vercel: import
 the repository, set `GEMINI_API_KEY` and `DATABASE_URL`, and deploy — `vercel.json` pins
 the region to `sin1` so the app sits next to the database rather than a continent away.

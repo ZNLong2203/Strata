@@ -42,9 +42,7 @@ export async function startFromSample(
   _formData: FormData,
 ): Promise<StartState> {
   try {
-    const { readFile } = await import("node:fs/promises");
-    const { join } = await import("node:path");
-    const bytes = await readFile(join(process.cwd(), "public", "sample-quiz.jpg"));
+    const bytes = await loadSampleImage();
 
     const read = await readMarkedWork({
       data: bytes.toString("base64"),
@@ -62,6 +60,36 @@ export async function startFromSample(
     if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
     if (isRedirect(error)) throw error;
     return describe(error);
+  }
+}
+
+/**
+ * Fetch the sample over HTTP from this deployment's own origin.
+ *
+ * Not `readFile` from `public/`. That works locally and fails in production with ENOENT:
+ * files in `public/` are served by the CDN and are *not* part of the serverless function's
+ * filesystem, so the button worked on a laptop and died on the deployment — which is the
+ * worst place for that difference to live. The CDN is serving the image anyway, so asking
+ * for it is one code path that behaves identically everywhere.
+ */
+async function loadSampleImage(): Promise<Buffer> {
+  const { headers } = await import("next/headers");
+  const headerList = await headers();
+
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+  const proto = headerList.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  if (!host) throw new SampleUnavailable();
+
+  const response = await fetch(`${proto}://${host}/sample-quiz.jpg`, { cache: "force-cache" });
+  if (!response.ok) throw new SampleUnavailable();
+
+  return Buffer.from(await response.arrayBuffer());
+}
+
+class SampleUnavailable extends Error {
+  constructor() {
+    super("the sample image could not be loaded");
+    this.name = "SampleUnavailable";
   }
 }
 
@@ -192,6 +220,12 @@ async function beginScan(args: { question: string; studentAnswer?: string }): Pr
 
 /** Every failure a student can cause gets a sentence they can act on. */
 function describe(error: unknown): StartState {
+  if (error instanceof SampleUnavailable) {
+    return {
+      error: "The sample photo would not load.",
+      hint: "Upload a photo of your own marked work, or type the question instead — both go through exactly the same pipeline.",
+    };
+  }
   if (error instanceof OutOfScope) {
     return {
       error: `Strata does not cover ${error.subjectLabel.toLowerCase()} yet.`,
