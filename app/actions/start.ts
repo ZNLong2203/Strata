@@ -8,6 +8,7 @@ import { locateQuestion, NotSchoolwork, OutOfScope } from "@/lib/content/locate"
 import { ContentUnavailable } from "@/lib/content/client";
 import { readMarkedWork, ACCEPTED_TYPES, MAX_UPLOAD_BYTES } from "@/lib/content/read-homework";
 import { getGraph } from "@/lib/graphs";
+import { typesetPlain } from "@/lib/math";
 import { seedQuestionById } from "@/data/seed/questions";
 
 const COOKIE = "strata_sid";
@@ -206,13 +207,19 @@ async function beginScan(args: { question: string; studentAnswer?: string }): Pr
     studentAnswer: args.studentAnswer,
   });
 
+  // Typeset once, here. A question read off a photograph or typed by a student arrives as
+  // "(x^2 + 3x)/(x + 3)", and nothing downstream can turn that into a fraction — the Prove
+  // screen showed the source while its own generated options rendered properly. Converting
+  // at the door means every later screen receives one shape.
+  const question = typesetPlain(args.question);
+
   const sessionId = randomUUID();
   await db.insert(schema.sessions).values({
     id: sessionId,
     anonId: await anonId(),
     subjectId: located.subject,
     targetNodeId: located.targetNodeId,
-    seedQuestion: args.question,
+    seedQuestion: question,
     learnerGrade: located.graph.nodes[located.targetNodeId]?.typicalGrade ?? 12,
     status: "scanning",
   });

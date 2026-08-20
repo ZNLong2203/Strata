@@ -24,6 +24,11 @@ Transcribe the question exactly as printed, including any equation or code. If t
 wrote an answer, transcribe that too, even when it is wrong or half-finished — what they
 wrote is evidence about how they were thinking.
 
+Write mathematics as LaTeX inside single dollars: $\\frac{x^2 + 3x}{x + 3}$, $x^2 - 9$,
+$\\int x\\,dx$. It is typeset for the student, so a flat "(x^2 + 3x)/(x + 3)" is a worse
+transcription of the same thing. Leave the words around it as words, and leave source code
+as plain code — never LaTeX.
+
 If the image is not marked schoolwork at all, return an empty list and say so.`;
 
 const HomeworkSchema = z.object({

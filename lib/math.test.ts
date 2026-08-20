@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasMath, renderMath } from "./math";
+import { hasMath, renderMath, typesetPlain } from "./math";
 
 describe("math rendering", () => {
   it("renders a fraction as real markup, not as text", () => {
@@ -37,5 +37,56 @@ describe("math rendering", () => {
   it("handles several expressions in one line", () => {
     const html = renderMath("$a^2$ plus $b^2$ equals $c^2$");
     expect(html.match(/class="katex"/g)?.length).toBe(3);
+  });
+});
+
+describe("typesetting text that arrived plain", () => {
+  it("turns a photographed fraction into one that renders", () => {
+    // Exactly what the vision model transcribed, and what the Prove screen then showed raw.
+    const out = typesetPlain("Simplify: (x^2 + 3x)/(x + 3)");
+    expect(out).toContain("\\frac");
+    expect(renderMath(out)).toContain("katex");
+  });
+
+  it("leaves the prose around it alone", () => {
+    const out = typesetPlain("What is the reciprocal of 2(1)/(3)?");
+    expect(out).toContain("What is the reciprocal of");
+    expect(out).toContain("2\\frac{1}{3}");
+    // An early version swallowed the sentence into the delimiters.
+    expect(out.startsWith("$")).toBe(false);
+  });
+
+  it("does not convert something already typeset", () => {
+    const already = "Simplify $\\frac{x^2}{y}$";
+    expect(typesetPlain(already)).toBe(already);
+  });
+
+  it("leaves plain prose untouched", () => {
+    expect(typesetPlain("Explain why the base case matters.")).toBe(
+      "Explain why the base case matters.",
+    );
+  });
+
+  it("does not nest delimiters when rules overlap", () => {
+    // (5^8)/(5^2) once produced $\frac{$5^{8}$}{$5^{2}$}$.
+    const out = typesetPlain("Which equals (5^8) / (5^2)?");
+    expect(out).toContain("\\frac{5^8}{5^2}");
+    expect(out.match(/\$/g)?.length).toBe(2);
+    expect(renderMath(out)).not.toContain("katex-error");
+  });
+});
+
+describe("unicode superscripts", () => {
+  it("become real superscripts rather than passing through silently", () => {
+    // KaTeX renders x² without error, so this never looked broken — it just never became a
+    // superscript, which is the failure that survives review.
+    const out = typesetPlain("Simplify (x² + 3x)/(x + 3)");
+    expect(out).toContain("x^{2}");
+    expect(out).not.toContain("²");
+    expect(renderMath(out)).toContain("msupsub");
+  });
+
+  it("handles a superscript variable", () => {
+    expect(typesetPlain("∫ x · eˣ dx")).toContain("e^{x}");
   });
 });

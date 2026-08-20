@@ -69,7 +69,8 @@ export default async function ProveScreen({
         The question you failed at the start. Same question.
       </h1>
       <p className="text-ink-mid mt-3 text-[15px]">
-        {steps.length} concepts rebuilt, the deepest {years} years back.
+        {steps.length} {steps.length === 1 ? "concept" : "concepts"} rebuilt, the deepest{" "}
+        {years} {years === 1 ? "year" : "years"} back.
       </p>
 
       <ProveCard
@@ -176,8 +177,8 @@ function Sealed({
 
       <dl className="border-rule mt-7 grid grid-cols-3 gap-6 border-y py-4">
         {[
-          ["Rebuilt", `${patched} concepts`],
-          ["Deepest", `${years} years back`],
+          ["Rebuilt", `${patched} ${patched === 1 ? "concept" : "concepts"}`],
+          ["Deepest", `${years} ${years === 1 ? "year" : "years"} back`],
           ["Root", rootLabel],
         ].map(([term, value]) => (
           <div key={term}>
