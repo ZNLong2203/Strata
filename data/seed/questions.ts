@@ -15,6 +15,12 @@ export type SeedQuestion = {
   /** Shown under the question — what a student would have been told about their answer. */
   verdict: string;
   grade: number;
+  /**
+   * The Prove screen hands back this exact question at the end. Multiple choice, and
+   * hand-written rather than generated: this is the one answer in the product that must
+   * be right, and the distractors are the specific mistakes the fracture used to cause.
+   */
+  proveOptions: { id: string; text: string; correct?: true }[];
 };
 
 export const SEED_QUESTIONS: SeedQuestion[] = [
@@ -25,6 +31,12 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     question: "∫ x · eˣ dx",
     verdict: "You wrote (x²/2)·eˣ. Marked wrong, no explanation.",
     grade: 12,
+    proveOptions: [
+      { id: "A", text: "x·eˣ − eˣ + C", correct: true },
+      { id: "B", text: "(x²/2)·eˣ + C" },
+      { id: "C", text: "x·eˣ + eˣ + C" },
+      { id: "D", text: "eˣ·(x²/2 + x) + C" },
+    ],
   },
   {
     id: "quotient",
@@ -33,6 +45,12 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     question: "Differentiate  f(x) = (3x + 1) / (x − 2)",
     verdict: "You differentiated the top and the bottom separately.",
     grade: 11,
+    proveOptions: [
+      { id: "A", text: "−7 / (x − 2)²", correct: true },
+      { id: "B", text: "3 / 1" },
+      { id: "C", text: "7 / (x − 2)²" },
+      { id: "D", text: "(3x + 1) / (x − 2)²" },
+    ],
   },
   {
     id: "simplify",
@@ -41,6 +59,12 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
     question: "Simplify  (x² + 3x) / (x + 3)",
     verdict: "You cancelled the x and the 3 and got x + x.",
     grade: 9,
+    proveOptions: [
+      { id: "A", text: "x,  for x ≠ −3", correct: true },
+      { id: "B", text: "x + x" },
+      { id: "C", text: "x² + 3x − x − 3" },
+      { id: "D", text: "x + 3" },
+    ],
   },
 ];
 

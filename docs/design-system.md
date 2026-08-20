@@ -64,12 +64,21 @@ toward condensed. The number is the protagonist of the scan screen, not the ques
 Repair steps use hand-built interactive components. The model selects a template and fills
 its parameters — it never generates code.
 
-| Key | Teaches | Interaction |
-|---|---|---|
-| `fraction-bar` | a fraction is a division | drag the number of sharers; `3/4` and `3 ÷ 4` update together |
-| `number-line` | negatives, absolute value, inequality | drag a point, watch the expression follow |
-| `stack-frames` | recursion, scope, the call stack | step through; frames push and pop |
-| `name-binding` | "a variable is a box" | drag name labels onto values; two names, one object |
+| Key | Teaches | Interaction | Built |
+|---|---|---|---|
+| `fraction-bar` | a fraction is a division | drag the number of sharers; `3/4` and `3 ÷ 4` update together | ✅ |
+| `number-line` | negatives, absolute value, reciprocals | drag a point; input, output and the arrow between them | ✅ |
+| `stack-frames` | recursion, scope, the call stack | step through; frames push and pop | planned |
+| `name-binding` | "a variable is a box" | drag name labels onto values; two names, one object | planned |
+| `none` | — | the reframe and the check stand alone | ✅ |
+
+`none` is a real option, not a fallback. Late-curriculum and procedural ideas — the chain
+rule, limits, integration by parts — have no honest manipulative in this catalogue, and
+forcing one on them teaches the wrong intuition and reads as padding. The author declines
+for those and reaches for a simulation everywhere it plausibly fits. Getting that balance
+right took two passes: the first version could not decline at all and put a number line
+under integration by parts; the second could, and started declining on unit fractions,
+which a fraction bar fits perfectly.
 
 Every simulation obeys three contracts:
 

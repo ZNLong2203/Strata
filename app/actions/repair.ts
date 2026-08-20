@@ -1,0 +1,107 @@
+"use server";
+
+import { and, asc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { db, schema } from "@/lib/db";
+import { authorLesson } from "@/lib/content/lesson-author";
+import { ContentUnavailable } from "@/lib/content/client";
+import { replayScan } from "@/lib/session";
+import type { GeneratedLesson } from "@/lib/content/schemas";
+
+/**
+ * Build every repair step up front, in parallel, and store them.
+ *
+ * Authoring per step would put a three-second pause between each screen, right where the
+ * student is meant to be building momentum. One wait at the start is a different
+ * experience from four waits in the middle, and it is also the only version that survives
+ * a refresh — the steps are in the database, not in a component's state.
+ */
+export async function buildRepairPlan(sessionId: string): Promise<void> {
+  const scan = await replayScan(sessionId);
+  if (!scan || scan.step.kind !== "fracture") return;
+
+  const existing = await db
+    .select({ id: schema.repairSteps.id })
+    .from(schema.repairSteps)
+    .where(eq(schema.repairSteps.sessionId, sessionId));
+  if (existing.length > 0) return;
+
+  const { state, step } = scan;
+  const path = step.path;
+  const targetLabel = state.graph.nodes[state.graph.targetId]?.label ?? "the question you failed";
+
+  // Which wrong idea the student actually revealed at each node, where we captured one.
+  const revealed = new Map(
+    state.observations
+      .filter((o) => o.chosenMisconceptionId)
+      .map((o) => [o.nodeId, o.chosenMisconceptionId!]),
+  );
+
+  const lessons = await Promise.allSettled(
+    path.map((nodeId, index) =>
+      authorLesson({
+        graph: state.graph,
+        nodeId,
+        misconceptionId: revealed.get(nodeId),
+        targetLabel,
+        stepIndex: index,
+        totalSteps: path.length,
+      }),
+    ),
+  );
+
+  const rows = path.map((nodeId, index) => {
+    const result = lessons[index];
+    const lesson: GeneratedLesson | undefined =
+      result?.status === "fulfilled" ? result.value : undefined;
+    const node = state.graph.nodes[nodeId];
+
+    return {
+      id: `${sessionId}--${index}`,
+      sessionId,
+      nodeId,
+      order: index,
+      // A step that could not be authored still names the idea, rather than vanishing and
+      // leaving a gap in the chain the student was just shown.
+      reframe: lesson?.reframe ?? node?.statement ?? nodeId,
+      simTemplate: lesson?.simTemplate ?? null,
+      simParams: (lesson ?? null) && {
+        ...lesson!.simParams,
+        __predictQuestion: lesson!.predictQuestion,
+        __predictOptions: lesson!.predictOptions,
+        __predictAnswerIndex: lesson!.predictAnswerIndex,
+        __checkQuestion: lesson!.checkQuestion,
+        __checkAnswer: lesson!.checkAnswer,
+      },
+      passed: false,
+    };
+  });
+
+  await db.insert(schema.repairSteps).values(rows).onConflictDoNothing();
+
+  await db
+    .update(schema.sessions)
+    .set({ status: "repairing" })
+    .where(eq(schema.sessions.id, sessionId));
+}
+
+export async function completeRepairStep(formData: FormData) {
+  const sessionId = String(formData.get("sessionId") ?? "");
+  const stepId = String(formData.get("stepId") ?? "");
+
+  await db
+    .update(schema.repairSteps)
+    .set({ passed: true })
+    .where(and(eq(schema.repairSteps.id, stepId), eq(schema.repairSteps.sessionId, sessionId)));
+
+  const remaining = await db
+    .select({ id: schema.repairSteps.id, passed: schema.repairSteps.passed })
+    .from(schema.repairSteps)
+    .where(eq(schema.repairSteps.sessionId, sessionId))
+    .orderBy(asc(schema.repairSteps.order));
+
+  if (remaining.every((step) => step.passed)) redirect(`/scan/${sessionId}/prove`);
+  redirect(`/scan/${sessionId}/repair`);
+}
+
+export { ContentUnavailable };

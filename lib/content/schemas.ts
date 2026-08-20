@@ -62,8 +62,10 @@ export const GeneratedLessonSchema = z.object({
     .string()
     .describe("One sentence that corrects the misconception. Plain language, no hedging"),
   simTemplate: z
-    .enum(["fraction-bar", "number-line", "stack-frames", "name-binding"])
-    .describe("Which hand-built simulation fits. Never invent a new one"),
+    .enum(["fraction-bar", "number-line", "stack-frames", "name-binding", "none"])
+    .describe(
+      "Which hand-built simulation fits, or 'none' when none genuinely does. Never invent one",
+    ),
   simParams: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
   predictQuestion: z.string().describe("Asked before the learner may touch the simulation"),
   predictOptions: z.array(z.string()).length(3),

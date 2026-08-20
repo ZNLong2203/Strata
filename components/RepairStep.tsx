@@ -1,0 +1,153 @@
+"use client";
+
+import { useState } from "react";
+import { SimSurface } from "./sims";
+
+/**
+ * One repair step: predict, then play, then check.
+ *
+ * The prediction gate is the whole pedagogical mechanism and it is twenty lines of code.
+ * A simulation you can touch immediately is a toy — you fiddle, it moves, you learn
+ * nothing. Committing to an answer first turns the same simulation into an experiment,
+ * and being wrong on purpose is where the learning actually happens. So the slider stays
+ * locked until they commit, and a wrong prediction is not punished — it is the point.
+ */
+export type RepairLesson = {
+  reframe: string;
+  simTemplate: string;
+  simParams: Record<string, unknown>;
+  predictQuestion: string;
+  predictOptions: string[];
+  predictAnswerIndex: number;
+  checkQuestion: string;
+};
+
+type Phase = "predict" | "observe" | "check";
+
+export function RepairStep({
+  lesson,
+  stepIndex,
+  totalSteps,
+  nodeLabel,
+  grade,
+  sessionId,
+  stepId,
+  action,
+}: {
+  lesson: RepairLesson;
+  stepIndex: number;
+  totalSteps: number;
+  nodeLabel: string;
+  grade: number;
+  sessionId: string;
+  stepId: string;
+  /** Server action. Progress lives in the database so a refresh mid-repair loses nothing. */
+  action: (formData: FormData) => void;
+}) {
+  const [phase, setPhase] = useState<Phase>("predict");
+  const [predicted, setPredicted] = useState<number | null>(null);
+  const [answer, setAnswer] = useState("");
+
+  const wasWrong = predicted !== null && predicted !== lesson.predictAnswerIndex;
+
+  return (
+    <section className="flex flex-col gap-7">
+      <header className="flex items-baseline justify-between gap-4">
+        <p className="eyebrow text-ink-faint">
+          step {stepIndex + 1} of {totalSteps} · grade {grade}
+        </p>
+        <p className="text-ink-faint font-mono text-[11px]">{nodeLabel}</p>
+      </header>
+
+      <p className="font-display border-drill border-l-2 pl-5 text-xl leading-snug font-medium text-balance">
+        {lesson.reframe}
+      </p>
+
+      {/* ── Predict ─────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-3">
+        <p className="text-ink-muted text-[15px]">{lesson.predictQuestion}</p>
+        <div className="flex flex-col gap-2">
+          {lesson.predictOptions.map((option, index) => {
+            const chosen = predicted === index;
+            const revealed = phase !== "predict";
+            const isAnswer = index === lesson.predictAnswerIndex;
+
+            return (
+              <button
+                key={option}
+                type="button"
+                disabled={revealed}
+                onClick={() => {
+                  setPredicted(index);
+                  setPhase("observe");
+                }}
+                className={`rounded-sm border px-4 py-3 text-left text-[15px] transition-all ${
+                  revealed && isAnswer
+                    ? "border-healed bg-healed/10 text-ink"
+                    : revealed && chosen
+                      ? "border-fracture bg-fracture/10 text-ink-muted"
+                      : revealed
+                        ? "border-hairline text-ink-faint"
+                        : "border-hairline bg-panel text-ink-muted hover:border-drill hover:text-ink"
+                }`}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+
+        {phase !== "predict" && (
+          <p className={`text-sm ${wasWrong ? "text-drill" : "text-ink-faint"}`}>
+            {wasWrong
+              ? "That is the version worth losing. Drag it and watch where it breaks."
+              : "Right — now watch why, so it stays right under pressure."}
+          </p>
+        )}
+      </div>
+
+      {/* ── Observe ─────────────────────────────────────────────── */}
+      {/* Some ideas have no honest manipulative, and the author is allowed to say so. */}
+      {lesson.simTemplate !== "none" && lesson.simTemplate !== "" && (
+        <div className={phase === "predict" ? "pointer-events-none opacity-40" : ""}>
+          <SimSurface
+            template={lesson.simTemplate}
+            params={lesson.simParams}
+            locked={phase === "predict"}
+          />
+          {phase === "predict" && (
+            <p className="text-ink-faint mt-2 text-xs">
+              Locked until you commit to an answer. Guessing costs nothing; not committing
+              costs the point of the exercise.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── Check ───────────────────────────────────────────────── */}
+      {phase !== "predict" && (
+        <form action={action} className="border-hairline flex flex-col gap-3 border-t pt-6">
+          <input type="hidden" name="sessionId" value={sessionId} />
+          <input type="hidden" name="stepId" value={stepId} />
+          <p className="text-ink-muted text-[15px]">{lesson.checkQuestion}</p>
+          <div className="flex gap-3">
+            <input
+              name="answer"
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder="your answer"
+              className="border-hairline bg-panel text-ink placeholder:text-ink-faint focus:border-drill flex-1 rounded-sm border px-4 py-3 font-mono text-[15px] outline-none transition-colors"
+            />
+            <button
+              type="submit"
+              disabled={answer.trim() === ""}
+              className="bg-ink text-void hover:bg-healed rounded-sm px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-25"
+            >
+              {stepIndex + 1 === totalSteps ? "Seal it" : "Next layer"}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
