@@ -45,7 +45,7 @@ describe("graph invariants", () => {
 });
 
 describe("belief network", () => {
-  it("propagates learning debt upward through the noisy-AND", () => {
+  it("caps every skill above a broken idea, however solid they are alone", () => {
     const belief = initBelief(g, 12);
     // Measured mid-graph: the compounded P(C) for the deepest nodes is already at the
     // clamp floor before any evidence arrives, which is why the root score compares
@@ -61,7 +61,7 @@ describe("belief network", () => {
   });
 
   it("moves belief only in the direction the evidence points", () => {
-    // Regression: dividing the posterior by a small noisy-AND support used to push a
+    // Regression: dividing the posterior by a small weakest-link support used to push a
     // node's own-skill estimate to the ceiling on a *wrong* answer.
     for (const nodeId of ["function-notation", "limit-concept", "integration-by-parts"]) {
       const belief = initBelief(g, 12);
@@ -130,7 +130,7 @@ describe("probe selection", () => {
 describe("diagnosis against a simulated learner", () => {
   /**
    * The headline claim, measured rather than asserted. A learner is given one planted
-   * gap; every skill resting on it becomes unperformable through the noisy-AND, and
+   * gap; every skill resting on it is capped by weakest link, and
    * answers carry the full guess and slip noise.
    */
   const accuracy = (planted: string, trials = 300) => {

@@ -38,7 +38,7 @@ export type SkillGraph = {
  *   own[v]  P(L_v) — the learner holds the idea at v itself
  *   can[v]  P(C_v) — the learner can actually perform v
  *
- * They are related by a noisy-AND: P(C_v) = P(L_v) · ∏ P(C_u) over prerequisites u.
+ * They are related by weakest link: P(C_v) = min(P(L_v), min P(C_u)) over prerequisites u.
  * `can` is always derived; never assign to it outside `recomputeCan`.
  */
 export type Belief = {

@@ -169,7 +169,7 @@ export function informationGain(
 /**
  * Bayes update over root location — noisy binary search.
  *
- * If the root sits at or beneath `probed`, then under noisy-AND the learner cannot
+ * If the root sits at or beneath `probed`, then under weakest link the learner cannot
  * perform `probed`, so a correct answer could only have been a guess. If the root lies
  * elsewhere, they can perform it, and a wrong answer could only have been a slip. That
  * gives an exact likelihood for each hypothesis:
