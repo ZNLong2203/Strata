@@ -37,7 +37,7 @@ export default function Landing() {
             >
               Start with a question you got wrong
             </Link>
-            <span className="label text-ink-faint">~6 questions · no account</span>
+            <span className="label text-ink-faint">Photo or paste · ~6 questions · no account</span>
           </div>
         </div>
 
@@ -53,7 +53,7 @@ export default function Landing() {
 
       <div className="border-hairline mt-12 grid gap-6 border-t pt-7 sm:grid-cols-3">
         {[
-          ["Map", "It builds the prerequisite graph beneath the skill you failed — usually forty-odd concepts reaching back to grade four."],
+          ["Map", "Photograph your marked homework, or paste the question. It builds the prerequisite graph beneath the skill you failed — usually forty-odd concepts reaching back to grade four."],
           ["Drill", "Roughly six questions, twenty seconds each, every one chosen to halve what is still in doubt."],
           ["Rebuild", "Bottom-up, then it hands back the exact question you failed. Same question."],
         ].map(([title, body], index) => (

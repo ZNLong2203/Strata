@@ -52,8 +52,12 @@ export async function readMarkedWork(args: {
 
   const ai = new GoogleGenAI({ apiKey });
 
+  // Flash, not the reasoning model. Measured on a realistic marked page both picked out the
+  // same single wrong question and ignored both correct ones, in about three seconds — so
+  // the expensive model buys nothing here. Reading marks off a page is perception, not
+  // reasoning.
   const response = await ai.models.generateContent({
-    model: MODELS.reasoning,
+    model: MODELS.fast,
     contents: [
       {
         role: "user",
