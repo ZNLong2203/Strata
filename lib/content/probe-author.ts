@@ -109,6 +109,7 @@ Write a SHORT-ANSWER probe. The student types one word or one number — there i
 to pick from, which is the point: it removes guessing entirely.
 List every spelling and form that should count as correct.${nudge}`,
       schema: GeneratedShortProbeSchema,
+      kind: "probe",
     });
     return { format: "short", probe, optionCount: undefined };
   }
@@ -129,6 +130,7 @@ no misconception id. Each of the other ${options - 1} embodies a DIFFERENT liste
 misconception and carries that misconception's id. Never use the same misconception
 twice.${nudge}${attempt > 0 ? `\n\nYour previous attempt was rejected: ${describe(issues)}. Fix it.` : ""}`,
       schema: GeneratedProbeSchema,
+      kind: "probe",
     });
 
     const probe = normaliseProbe(raw);

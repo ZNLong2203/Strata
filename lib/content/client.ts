@@ -10,6 +10,30 @@ import * as z from "zod/v4";
  * and writes the words a learner reads. It never decides where the fracture is.
  */
 
+/**
+ * Every model call is counted, by day and by kind.
+ *
+ * Fire-and-forget: a failed count must never fail a scan. The numbers are read by
+ * `npm run spend`, which exists so the difference between one-off authoring and per-user
+ * cost is a fact rather than an impression.
+ */
+async function count(kind: string): Promise<void> {
+  try {
+    const { db, schema } = await import("@/lib/db");
+    const { sql } = await import("drizzle-orm");
+    const day = new Date().toISOString().slice(0, 10);
+    await db
+      .insert(schema.modelCalls)
+      .values({ day, kind, calls: 1 })
+      .onConflictDoUpdate({
+        target: [schema.modelCalls.day, schema.modelCalls.kind],
+        set: { calls: sql`${schema.modelCalls.calls} + 1` },
+      });
+  } catch {
+    // Counting is diagnostics, not behaviour.
+  }
+}
+
 let cached: GoogleGenAI | undefined;
 
 function client(): GoogleGenAI {
@@ -53,14 +77,17 @@ export async function structured<T extends z.ZodType>(args: {
   schema: T;
   effort?: Effort;
   retries?: number;
+  /** What this call is for, so spend can be attributed rather than guessed at. */
+  kind?: string;
 }): Promise<z.infer<T>> {
-  const { system, user, schema, effort = "low", retries = 2 } = args;
+  const { system, user, schema, effort = "low", retries = 2, kind = "structured" } = args;
   const model = effort === "high" ? MODELS.reasoning : MODELS.fast;
 
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
+      void count(attempt === 0 ? kind : `${kind}:retry`);
       const response = await client().models.generateContent({
         model,
         contents: user,
@@ -92,6 +119,7 @@ export async function structured<T extends z.ZodType>(args: {
 
 /** Unit-length embedding, for merging near-duplicate nodes out of generated graphs. */
 export async function embed(text: string): Promise<number[]> {
+  void count("embed");
   const response = await client().models.embedContent({
     model: MODELS.embedding,
     contents: text,

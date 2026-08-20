@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/lib/db";
 import { authorLesson } from "@/lib/content/lesson-author";
@@ -37,18 +37,59 @@ export async function buildRepairPlan(sessionId: string): Promise<void> {
       .map((o) => [o.nodeId, o.chosenMisconceptionId!]),
   );
 
+  // A lesson is written against a concept and a specific wrong idea about it, not against
+  // a person, so two students who fail the same node the same way should get the same
+  // lesson rather than each paying to have it written again. Before this cache existed,
+  // 37 sessions had authored 25 lessons covering 10 distinct concepts.
+  const keys = path.map((nodeId) => ({ nodeId, misconceptionId: revealed.get(nodeId) ?? "" }));
+  const cached = await db
+    .select()
+    .from(schema.lessons)
+    .where(inArray(schema.lessons.nodeId, path.length > 0 ? [...path] : [""]));
+
+  const hit = new Map(cached.map((row) => [`${row.nodeId}::${row.misconceptionId}`, row]));
+
   const lessons = await Promise.allSettled(
-    path.map((nodeId, index) =>
-      authorLesson({
+    path.map((nodeId, index) => {
+      const key = `${nodeId}::${keys[index]!.misconceptionId}`;
+      const stored = hit.get(key);
+      if (stored) {
+        return Promise.resolve({
+          reframe: stored.reframe,
+          simTemplate: (stored.simTemplate ?? "none") as GeneratedLesson["simTemplate"],
+          ...(stored.simParams as Omit<GeneratedLesson, "reframe" | "simTemplate">),
+        } as GeneratedLesson);
+      }
+      return authorLesson({
         graph: state.graph,
         nodeId,
         misconceptionId: revealed.get(nodeId),
         targetLabel,
         stepIndex: index,
         totalSteps: path.length,
-      }),
-    ),
+      });
+    }),
   );
+
+  // Write back only what was freshly authored.
+  const fresh = path
+    .map((nodeId, index) => ({ nodeId, index, key: `${nodeId}::${keys[index]!.misconceptionId}` }))
+    .filter(({ key, index }) => !hit.has(key) && lessons[index]?.status === "fulfilled")
+    .map(({ nodeId, index }) => {
+      const lesson = (lessons[index] as PromiseFulfilledResult<GeneratedLesson>).value;
+      const { reframe, simTemplate, ...rest } = lesson;
+      return {
+        nodeId,
+        misconceptionId: keys[index]!.misconceptionId,
+        reframe,
+        simTemplate,
+        simParams: rest as Record<string, unknown>,
+      };
+    });
+
+  if (fresh.length > 0) {
+    await db.insert(schema.lessons).values(fresh).onConflictDoNothing();
+  }
 
   const rows = path.map((nodeId, index) => {
     const result = lessons[index];

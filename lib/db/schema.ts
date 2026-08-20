@@ -73,6 +73,46 @@ export const probes = pgTable(
   (t) => [index("probes_node_idx").on(t.nodeId)],
 );
 
+/**
+ * Repair lessons, shared across everyone.
+ *
+ * A lesson is written against a concept and a specific wrong idea about it — not against a
+ * person — so two students who fail "a fraction is a division" the same way should get the
+ * same lesson rather than each paying to have it written again. Before this they did: 37
+ * sessions had authored 25 lessons covering only 10 distinct concepts.
+ */
+export const lessons = pgTable(
+  "lessons",
+  {
+    nodeId: text("node_id").notNull(),
+    /** The wrong idea this is aimed at. Empty string when the probe captured none. */
+    misconceptionId: text("misconception_id").notNull().default(""),
+    reframe: text("reframe").notNull(),
+    simTemplate: text("sim_template"),
+    simParams: jsonb("sim_params").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.nodeId, t.misconceptionId] })],
+);
+
+/**
+ * One row per day per kind of model call, so spend is visible rather than guessed at.
+ *
+ * Content authoring is a one-off cost that looks alarming in aggregate and is nearly zero
+ * per user: a scan on a seeded subject makes no model calls at all. Without a count that
+ * distinction is invisible, and the natural reaction to a large total is to stop using the
+ * thing rather than to find out where it went.
+ */
+export const modelCalls = pgTable(
+  "model_calls",
+  {
+    day: text("day").notNull(),
+    kind: text("kind").notNull(),
+    calls: integer("calls").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.kind] })],
+);
+
 /* ── Session: one learner, one scan ───────────────────────────────────── */
 
 export const sessions = pgTable(

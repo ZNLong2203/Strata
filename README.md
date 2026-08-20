@@ -158,6 +158,24 @@ The deterministic core is testable in complete isolation. That is not an acciden
 accuracy figures above come from `npm test`, which plants a known gap, answers with the
 full guess-and-slip noise, and checks what comes back.
 
+## What it costs to run
+
+Almost all of the model spend on this project was content authored once and stored, and it
+is worth separating from what a user costs:
+
+| | calls |
+|---|---|
+| A scan on a seeded subject, start to fracture | **0** |
+| Typing your own question | +2 — classify, then one embedding |
+| A photo of marked work | +1 |
+| Repair, when no step has been seen before | +5, then cached for everyone after |
+| Repair, when the steps are already cached | **0** |
+| A skill nobody has ever asked about | +1, once, ever, for that skill |
+
+Repair lessons are keyed on concept and misconception rather than on session, because a
+lesson is written against a wrong idea, not against a person. `npm run spend` prints the
+breakdown by kind and by day.
+
 ## Deploying
 
 The app is a standard Next.js project with two environment variables. On Vercel: import

@@ -122,6 +122,7 @@ structure beneath it, all the way down to primary-school ideas. Roughly 20 to 35
 The student is around grade ${learnerGrade}. Ids are kebab-case and unique.`,
     schema: SynthSchema,
     effort: "high",
+    kind: existing ? "graph-extend" : "graph-build",
   });
 
   // Size is checked here rather than in the schema — see the note in schemas.ts. A graph

@@ -88,6 +88,7 @@ QUESTION THE STUDENT GOT WRONG
 ${args.question}
 ${args.studentAnswer ? `\nTHEIR ANSWER\n${args.studentAnswer}` : ""}`,
     schema: ClassifySchema,
+    kind: "classify",
   });
 
   if (!classified.isSchoolwork) {

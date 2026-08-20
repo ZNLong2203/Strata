@@ -86,6 +86,7 @@ WHERE THIS IS GOING
 AVAILABLE SIMULATIONS — choose exactly one key and fill its parameters:
 ${SIM_BRIEFS}`,
     schema: GeneratedLessonSchema,
+    kind: "lesson",
   });
 
   // The schema constrains the key to the enum, but a parameter the component cannot read
