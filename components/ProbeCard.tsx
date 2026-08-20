@@ -94,9 +94,11 @@ export function ProbeCard({
         Question {asked + 1} of ~{estimate}
       </p>
 
-      <h1 className="display text-[1.6rem] leading-[1.25] font-semibold sm:text-[2rem]">
-        {probe.prompt}
-      </h1>
+      {/* Typeset on the server; KaTeX never ships to the browser. */}
+      <h1
+        className="display text-[1.6rem] leading-[1.25] font-semibold sm:text-[2rem]"
+        dangerouslySetInnerHTML={{ __html: probe.promptHtml }}
+      />
 
       {/* The thing the question is about, when there is one. A question that mentions a
           function has to show the function, or two students picture two different ones. */}
@@ -129,7 +131,10 @@ export function ProbeCard({
                 >
                   {index + 1}
                 </span>
-                <span className="text-[15px] leading-snug">{choice.text}</span>
+                <span
+                  className="text-[15px] leading-snug"
+                  dangerouslySetInnerHTML={{ __html: choice.html }}
+                />
               </button>
             );
           })}

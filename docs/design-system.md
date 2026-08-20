@@ -190,6 +190,23 @@ Controls stay locked until the learner commits to a prediction:
 Being wrong on purpose is where the learning happens. Twenty lines of code, and it is the
 difference between a toy and a lesson.
 
+## Mathematics is typeset
+
+Expressions are wrapped in `$…$` and rendered with KaTeX **on the server**, so a stacked
+fraction reaches the browser as markup and none of KaTeX's 270kB does. Only the stylesheet
+ships.
+
+An earlier pass banned LaTeX outright and flattened `\frac{2}{5}` to `(2)/(5)` — correct at
+the time, because nothing rendered it, and wrong the moment something did. A maths tool that
+shows "(2)/(5) ÷ (3)/(4)" is asking to be taken less seriously than one that shows the
+fraction, and that judgement is made in the first second. The 27 affected probes were
+converted back mechanically rather than re-authored: the patterns were few and regular, and
+every result was rendered before it was trusted.
+
+Everything outside the delimiters is escaped and KaTeX runs with `trust: false`, because
+these strings are written by a model. `.katex` is pinned to 1.08em rather than its default
+1.21em, which is calibrated for KaTeX's own faces and overshoots against Literata.
+
 ## Waiting, going back, and failing
 
 Every route has a loading state, and each one names the work rather than spinning. A blank

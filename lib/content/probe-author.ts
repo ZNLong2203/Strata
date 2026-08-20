@@ -45,8 +45,10 @@ Rules, in order of importance:
    is being asked, even if they cannot answer it.
 6. NO GIVEAWAYS. Do not restate the concept in the question. Test whether they hold it,
    do not remind them of it.
-7. NO LATEX. Nothing renders it. Write maths as plain text with Unicode: x², √9, ½, ∫, π,
-   ≤, ×, ÷, −. Never $x$, never \\frac{a}{b}, never \\times.
+7. TYPESET THE MATHS. Wrap every expression in single dollars and write LaTeX inside them:
+   $\\frac{2}{5} \\div \\frac{3}{4}$, $x^2 - 9$, $\\int x e^x\\,dx$, $\\sqrt{2}$. It is rendered
+   properly, so "(2)/(5)" is simply worse. Leave prose outside the dollars — the delimiters
+   are for expressions, not sentences. Source code goes in the code field, never in LaTeX.
 
 Reply only with the requested JSON.`;
 

@@ -42,8 +42,8 @@ Rules:
    nothing. The wrong options should be what someone holding this misconception would pick.
 4. THE CHECK IS NOT THE PROBE AGAIN. It must need the reframed idea, in a situation the
    student has not just seen.
-5. NO LATEX. Nothing renders it. Write maths as plain text with Unicode: x², √9, ½, ∫, π,
-   ≤, ×, ÷, −. Never $x$, never \\frac{a}{b}.
+5. TYPESET THE MATHS. Wrap expressions in single dollars with LaTeX inside: $\\frac{3}{4}$,
+   $x^2$, $\\int x\\,dx$. Prose stays outside the dollars.
 
 Reply only with the requested JSON.`;
 

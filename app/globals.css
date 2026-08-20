@@ -148,6 +148,20 @@ body {
   }
 }
 
+/* KaTeX brings its own faces, which is right — maths should be set in a maths font. What it
+   must not bring is its own size or colour, or an expression inside a heading stops matching
+   the words around it. */
+.katex {
+  /* KaTeX ships 1.21em so its x-height matches body text set in its own faces. Against
+     Literata and Archivo that overshoots, and an expression inside a heading ends up
+     visibly larger than the words around it. 1.08em lines the two up. */
+  font-size: 1.08em;
+  color: inherit;
+}
+.katex-display {
+  margin: 0;
+}
+
 ::selection {
   background: var(--color-ochre);
   color: var(--color-ink);

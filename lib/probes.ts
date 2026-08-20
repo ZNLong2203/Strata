@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { authorProbe } from "@/lib/content/probe-author";
 import { ContentUnavailable } from "@/lib/content/client";
+import { renderMath } from "@/lib/math";
 import { loadGraph } from "@/lib/graphs";
 import type { ProbeFormat } from "@/lib/scan-engine/types";
 
@@ -10,11 +11,24 @@ export type PresentableProbe = {
   nodeId: string;
   format: ProbeFormat;
   prompt: string;
+  /** `prompt` with its maths typeset. Rendered here so KaTeX never reaches the browser. */
+  promptHtml: string;
   code?: string;
-  choices?: { id: string; text: string; misconceptionId?: string }[];
+  choices?: { id: string; text: string; html: string; misconceptionId?: string }[];
   answerId?: string;
   acceptable?: string[];
 };
+
+/** Attach typeset markup to whatever a probe is about to show a learner. */
+function present(probe: Omit<PresentableProbe, "promptHtml" | "choices"> & {
+  choices?: { id: string; text: string; misconceptionId?: string }[];
+}): PresentableProbe {
+  return {
+    ...probe,
+    promptHtml: renderMath(probe.prompt),
+    choices: probe.choices?.map((c) => ({ ...c, html: renderMath(c.text) })),
+  };
+}
 
 /**
  * Fetch a probe, authoring one only if the database has none.
@@ -37,7 +51,7 @@ export async function getProbe(
     .limit(1);
 
   if (stored) {
-    return {
+    return present({
       id: stored.id,
       nodeId: stored.nodeId,
       format: stored.format,
@@ -46,7 +60,7 @@ export async function getProbe(
       choices: stored.choices ?? undefined,
       answerId: stored.answerId ?? undefined,
       acceptable: stored.acceptable ?? undefined,
-    };
+    });
   }
 
   // Fall back to the other format before authoring — a stored multiple-choice probe is
@@ -58,7 +72,7 @@ export async function getProbe(
     .limit(1);
 
   if (alternate) {
-    return {
+    return present({
       id: alternate.id,
       nodeId: alternate.nodeId,
       format: alternate.format,
@@ -67,7 +81,7 @@ export async function getProbe(
       choices: alternate.choices ?? undefined,
       answerId: alternate.answerId ?? undefined,
       acceptable: alternate.acceptable ?? undefined,
-    };
+    });
   }
 
   if (process.env.STRATA_OFFLINE === "1") {
@@ -91,7 +105,7 @@ export async function getProbe(
         reviewed: false,
       })
       .onConflictDoNothing();
-    return { id, nodeId, format: "mcq", ...authored.probe };
+    return present({ id, nodeId, format: "mcq", ...authored.probe });
   }
 
   const acceptable = authored.probe.acceptable.map((a) => a.trim().toLowerCase());
@@ -107,7 +121,7 @@ export async function getProbe(
       reviewed: false,
     })
     .onConflictDoNothing();
-  return { id, nodeId, format: "short", prompt: authored.probe.prompt, code: authored.probe.code, acceptable };
+  return present({ id, nodeId, format: "short", prompt: authored.probe.prompt, code: authored.probe.code, acceptable });
 }
 
 /** Which nodes already have a stored probe — feeds probe quality in the selector. */
