@@ -1,15 +1,24 @@
 /**
  * The belief network.
  *
- *   P(C_v) = P(L_v) · ∏ P(C_u)     for every prerequisite u of v
+ *   P(C_v) = min( P(L_v), min P(C_u) )     over every prerequisite u of v
  *
- * That product is the thesis of this project written as an equation: one low value
- * deep in the graph multiplies through and degrades everything above it, even when
- * every skill above it is individually fine. That is what learning debt is.
+ * Weakest link. You can perform v only as well as the shakiest thing it stands on —
+ * so one broken idea deep in the graph caps everything above it, however solid each of
+ * those skills is on its own. That cap is what learning debt is.
+ *
+ * The first version of this used a product, ∏ P(C_u), which reads well and is wrong in
+ * practice: it decays geometrically with chain depth, so a grade-11 skill resting on an
+ * eight-level chain floored at the clamp *before any evidence arrived*, for every
+ * learner. Three things downstream silently stopped working — foundation comparison,
+ * damage-chain severity, and the repair-path weighting — because all three were reading
+ * a saturated constant. A product also says twenty adequate prerequisites are worse than
+ * one broken one, which is not how prerequisite structure behaves.
  */
 
 import { prereqsOf, topoSort } from "./graph";
 import type { Belief, BktParams, SkillGraph } from "./types";
+import { BLAME_DECAY, PROPAGATION_DECAY, PROPAGATION_DEPTH } from "./types";
 
 const FLOOR = 0.02;
 const CEIL = 0.98;
@@ -35,11 +44,11 @@ export function initBelief(g: SkillGraph, learnerGrade: number): Belief {
   return belief;
 }
 
-/** ∏ P(C_u) over the prerequisites of v — how well the ground under v holds. */
+/** The weakest prerequisite of v — how well the ground under v holds. */
 export function supportOf(g: SkillGraph, belief: Belief, v: string): number {
   let support = 1;
   for (const u of prereqsOf(g, v)) {
-    support *= belief.can[u] ?? 1;
+    support = Math.min(support, belief.can[u] ?? 1);
   }
   return support;
 }
@@ -48,7 +57,7 @@ export function supportOf(g: SkillGraph, belief: Belief, v: string): number {
 export function recomputeCan(g: SkillGraph, belief: Belief): void {
   const order = topoSort(g) ?? Object.keys(g.nodes);
   for (const v of order) {
-    belief.can[v] = clamp((belief.own[v] ?? 0.5) * supportOf(g, belief, v));
+    belief.can[v] = clamp(Math.min(belief.own[v] ?? 0.5, supportOf(g, belief, v)));
   }
 }
 
@@ -79,7 +88,6 @@ export function adjustedGuess(p: BktParams, latencyMs?: number): number {
  *
  * Down pass  — a wrong answer implicates v *or* anything beneath it, so a share λ of
  *              the blame is spread to prerequisites, two levels deep. Beyond that the
- *              signal is too diffuse and we would rather probe than guess.
  * Up pass    — recompute every P(C) from the revised P(L) in topological order.
  *
  * A correct answer runs the mirror image: under downward closure, success at v is
@@ -96,18 +104,26 @@ export function observe(
   const params: BktParams = { ...p, guess: adjustedGuess(p, correct ? latencyMs : undefined) };
 
   const support = supportOf(g, belief, nodeId);
-  const prior = clamp((belief.own[nodeId] ?? 0.5) * support);
+  const prior = clamp(Math.min(belief.own[nodeId] ?? 0.5, support));
   const posterior = correct ? bktCorrect(prior, params) : bktWrong(prior, params);
 
   // Back out the node's own skill from the observed performance. On a wrong answer
   // only (1 − λ) of the movement is attributed here; the rest goes to the foundation.
+  //
+  // Evidence may only move belief in the direction it points: a wrong answer can lower
+  // a node's skill estimate and never raise it, and a correct answer the reverse. Without
+  // this guard a small support made `posterior / support` exceed 1, and a *wrong* answer
+  // pinned the node's own skill at the ceiling — the exact opposite of what was observed.
+  const before = belief.own[nodeId] ?? 0.5;
   const attributable = correct ? 1 : 1 - params.blame;
-  const implied = support > 1e-6 ? posterior / support : posterior;
-  belief.own[nodeId] = clamp(
-    (belief.own[nodeId] ?? 0.5) + attributable * (implied - (belief.own[nodeId] ?? 0.5)),
-  );
+  // Under weakest-link, an observation constrains min(own, support). When the support is
+  // the binding constraint the observation says little about this node's own skill, so
+  // the implied value is only meaningful relative to how much slack the support leaves.
+  const implied = support > 1e-6 ? Math.min(1, posterior / support) : posterior;
+  const moved = before + attributable * (implied - before);
+  belief.own[nodeId] = clamp(correct ? Math.max(before, moved) : Math.min(before, moved));
 
-  propagate(g, belief, nodeId, correct, posterior, params.blame, 2);
+  propagate(g, belief, nodeId, correct, posterior, params);
 
   // Learning during diagnosis is pinned off; during repair it is not.
   if (params.learn > 0) {
@@ -119,28 +135,51 @@ export function observe(
   recomputeCan(g, belief);
 }
 
+/**
+ * Carry the evidence down the graph.
+ *
+ * Downward closure makes a correct answer close to a logical implication: you cannot
+ * perform v without everything v rests on, so success lifts the whole region beneath it.
+ * Failure is only a direction to search, so its blame is deliberately faint and dies out
+ * within a couple of hops — the *location* of the fracture is decided by the root
+ * posterior in `select.ts`, not here. This function shapes how shaky each node looks on
+ * the damage chain and how the repair path is weighted; it does not steer the search.
+ */
 function propagate(
   g: SkillGraph,
   belief: Belief,
   from: string,
   correct: boolean,
   posterior: number,
-  blame: number,
-  depth: number,
+  params: BktParams,
 ): void {
-  if (depth <= 0) return;
-  const decay = blame / (3 - depth); // weaker the further the evidence travels
+  const seen = new Set<string>([from]);
+  let frontier = prereqsOf(g, from).filter((u) => u in belief.own);
+  let hop = 1;
 
-  for (const u of prereqsOf(g, from)) {
-    const current = belief.own[u];
-    if (current === undefined) continue;
+  while (frontier.length > 0 && hop <= PROPAGATION_DEPTH) {
+    const strength = correct
+      ? params.lift * Math.pow(PROPAGATION_DECAY, hop - 1)
+      : params.blame * Math.pow(BLAME_DECAY, hop - 1);
+    const next: string[] = [];
 
-    belief.own[u] = correct
-      ? // success above implies the ground below held
-        clamp(current + (1 - current) * decay * posterior)
-      : // failure above casts doubt downward, proportional to how badly it went
-        clamp(current * (1 - decay * (1 - posterior)));
+    for (const u of frontier) {
+      if (seen.has(u)) continue;
+      seen.add(u);
 
-    propagate(g, belief, u, correct, posterior, blame, depth - 1);
+      const current = belief.own[u]!;
+      belief.own[u] = correct
+        ? // success above vouches for the ground below
+          clamp(current + (1 - current) * strength * posterior)
+        : // failure above casts doubt downward, in proportion to how badly it went
+          clamp(current * (1 - strength * (1 - posterior)));
+
+      for (const w of prereqsOf(g, u)) {
+        if (!seen.has(w) && w in belief.own) next.push(w);
+      }
+    }
+
+    frontier = next;
+    hop++;
   }
 }

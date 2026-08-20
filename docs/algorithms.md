@@ -10,7 +10,7 @@ answers always produce the same fracture.
 | Layer | Name | LLM? | Responsibility |
 |---|---|---|---|
 | 1 | Graph synthesis | yes | Build the prerequisite DAG for a target skill |
-| 2 | Belief network | **no** | Estimate what the learner actually holds |
+| 2 | Belief network | **no** | Estimate what the learner actually holds (weakest-link + BKT) |
 | 3 | Probe selection | **no** | Choose the next question |
 | 4 | Probe & lesson authoring | yes | Write questions and repair lessons |
 
@@ -57,16 +57,24 @@ express learning debt at all:
 | `P(Lᵥ)` | you hold the idea at `v` itself |
 | `P(Cᵥ)` | you can actually *perform* `v` |
 
-They are related by a **noisy-AND** — you can only do `v` if you hold `v` *and* you can do
-everything it rests on:
+They are related by **weakest link** — you can perform `v` only as well as the shakiest
+thing it stands on:
 
 ```
-P(Cᵥ) = P(Lᵥ) · ∏ P(C_u)        for every prerequisite u of v
+P(Cᵥ) = min( P(Lᵥ), min P(C_u) )      over every prerequisite u of v
 ```
 
-That product is the thesis of the project written as an equation. One low value deep in
-the graph multiplies through and degrades everything above it, even when every skill above
-it is individually fine. That is what learning debt *is*.
+One broken idea deep in the graph caps everything above it, however solid each of those
+skills is on its own. That cap is what learning debt is.
+
+> **This started as a product, `P(Lᵥ) · ∏ P(C_u)`, and the product was wrong.** It reads
+> beautifully and it decays geometrically with chain depth: a grade-11 skill resting on an
+> eight-level chain hit the clamp floor *before any evidence arrived*, for every learner.
+> Three things downstream were silently reading a saturated constant — foundation
+> comparison, damage-chain severity, and repair-path weighting — and the "your foundation
+> is sound" verdict had become unreachable by construction. A product also claims that
+> twenty adequate prerequisites are worse than one broken one, which is not how
+> prerequisite structure behaves.
 
 ### Observation model
 
@@ -88,6 +96,8 @@ P(Cᵥ | wrong)   = ────────────────────
 | `G` guess | `0.25` MCQ · `0.05` short answer | why confirming probes are short answer |
 | `S` slip | `0.10` | |
 | `P(T)` learn | **`0` while diagnosing**, `0.35` while repairing | see below |
+| `κ` lift | `0.7` | confirmation travels far — see asymmetry below |
+| `λ` blame | `0.25`, decaying `0.35` per hop | doubt travels barely at all |
 | `P(L₀)` prior | `clamp(0.55 + 0.05·(learnerGrade − typicalGrade), 0.35, 0.92)` | older material is likelier held |
 
 **On `P(T) = 0` during diagnosis.** Standard BKT assumes a learner may acquire the skill
@@ -100,12 +110,18 @@ We are measuring, not teaching. `P(T)` turns on only in the repair phase.
 
 After an observation at `v`, two passes run over the graph:
 
-- **Down (evidence).** A wrong answer at `v` implicates `v` *or* anything beneath it. Direct
-  prerequisites are discounted by `λ = 0.4`:
-  `P(L_u) ← P(L_u) · (1 − λ·(1 − P(Cᵥ)))`, applied at most two levels deep — beyond that the
-  signal is too diffuse, and we would rather probe than guess.
-- **Up (recompute).** Recompute `P(C)` for all descendants in topological order via the
-  noisy-AND.
+- **Down (evidence).** Confirmation and doubt are deliberately asymmetric. A correct answer
+  is close to a logical implication under downward closure — you cannot perform `v` without
+  everything `v` rests on — so it lifts the whole region beneath it, reaching every ancestor
+  and weakening slowly (`κ = 0.7`, decay `0.75` per hop). A wrong answer is only a
+  *direction to search*: it could be `v` or anything beneath it, so its blame is faint and
+  dies within a couple of hops (`λ = 0.25`, decay `0.35`).
+- **Up (recompute).** Recompute `P(C)` for all descendants in topological order.
+
+Belief updates move only in the direction the evidence points — a wrong answer may lower a
+node's skill estimate and never raise it. Without that guard, dividing the posterior by a
+small support let `posterior / support` exceed 1, so a *wrong* answer pinned the node at the
+ceiling; it cost most of the upper graph's accuracy before it was found.
 
 With `|V| ≈ 60` both passes run in under a millisecond, so no approximate inference is needed.
 
@@ -149,11 +165,37 @@ midpoint; in a DAG it is a balanced separator. The implementation uses the equiv
 cheaper `score(v) = min(m(v), 1 − m(v)) · probeQuality(v)`, where `probeQuality` penalizes
 nodes with no reviewed probe or no clean way to isolate them.
 
-| ancestors | sequential | Strata |
-|---|---|---|
-| 15 | 15 | ~4 |
-| 47 | 47 | **5–6** |
-| 120 | 120 | ~7 |
+### Measured, not asserted
+
+Against simulated learners with a planted gap, answering with the full guess-and-slip
+noise, 400 randomised runs each:
+
+| planted gap | exact | exact or adjacent | mean probes |
+|---|---|---|---|
+| `frac-is-division` (grade 6, the demo) | **77.0%** | **94.3%** | 6.3 |
+| `composition` (grade 10) | 76.5% | 82.0% | 5.5 |
+| `limit-concept` (grade 11) | 74.8% | 90.0% | 6.0 |
+| `frac-arithmetic` (grade 7) | 72.0% | 85.3% | 6.7 |
+| `integer-ops` (grade 6) | 40.3% | 74.0% | 7.6 |
+| `reciprocal` (grade 6) | 11.8% | 80.8% | 6.2 |
+| **mean over 14 planted gaps** | **61.7%** | **82.0%** | 6.4 |
+
+Two honest notes. Eight noisy probes cannot be certain about one node in forty — that is an
+information bound, not an implementation gap, which is why the tool reports its confidence
+instead of asserting a single answer. And `reciprocal` is the interesting miss: the scan
+usually returns `frac-is-division`, its own direct prerequisite, because that concept
+carries three documented misconceptions to `reciprocal`'s one and the prior weights it
+accordingly. A diagnostic favouring the far commoner gap when the evidence is ambiguous is
+behaving correctly, and the damage chain shows both.
+
+### The probe budget
+
+`MAX_PROBES = 8`, set by measurement rather than taste. A 40-candidate graph carries ~5.3
+bits of uncertainty; a multiple-choice probe at a 25% guess rate returns roughly 0.35 bits
+and short answer at 5% roughly 0.6. Six multiple-choice probes therefore cannot pin one node
+in forty, and pretending otherwise just produces a confident wrong answer. The engine spends
+multiple choice only on the opening probes, where a cheap bit is still useful, and escalates
+to short answer once the field narrows — about two and a half minutes of the learner's time.
 
 ### Stopping
 
@@ -163,9 +205,51 @@ reported outcome, not a failure).
 
 ### Oscillation
 
-If the posterior flips between deep and shallow across probes, that is the signature of a
-guess or a slip. The engine issues one confirming probe at the current leader in
-**short-answer** form, dropping `G` from `0.25` to `0.05` and sharpening the signal.
+If posterior entropy rises across two consecutive probes, that is the signature of a guess
+or a slip — an answer that contradicted the evidence and flattened the distribution instead
+of sharpening it. The engine responds with a **short-answer** probe, dropping `G` from
+`0.25` to `0.05`.
+
+Note what this is *not*. Realised entropy is allowed to rise on any single surprising
+observation; that is ordinary Bayesian updating, not a bug. What is guaranteed — and what
+the test suite asserts — is that every probe is selected to reduce entropy *in expectation*,
+which is exactly the information gain it maximises.
+
+### Endgame
+
+Information gain is the right objective while the field is wide. It stops being the right
+objective once the answer is down to three or four candidates: the decision is now an argmax
+over neighbours, and the question that best informs forty hypotheses is often useless for
+separating two. With the budget nearly spent the engine restricts the distribution to the
+live hypotheses, renormalises, and maximises information gain over *those* — falling back to
+directly confirming the leader's prerequisites, which is the second clause of the root
+fracture definition. This one change took the sparse upper graph from ~0% to 50–80%.
+
+### Two evidence sources, one answer
+
+The search posterior has a blind spot: two nodes that fall on the same side of every probe
+keep their prior ratio forever, because every likelihood update multiplies them identically.
+A node can be cornered without ever being distinguished from its neighbour. The belief state
+has the complementary strength — direct measurement at each node — and the complementary
+weakness of not knowing where the search has been. The reported root multiplies both:
+
+```
+score(v) = p(root = v) · (1 − P(L_v)) · relativeFoundation(v)
+```
+
+`relativeFoundation` compares the ground under `v` against what it was at the opening, not
+against 1. Raw foundation strength is not comparable across depths, and comparing it
+directly ruled out the entire upper graph before a single question was asked.
+
+### The hypothesis that nothing is broken
+
+`NO_FRACTURE` sits in the posterior alongside every node, with a prior near the slip rate
+and a likelihood of `1 − P(S)` on every correct answer. A distribution over node hypotheses
+alone always sums to one, so it hands back a confident root even for a learner who answers
+everything correctly — the mass has nowhere else to go. Giving "your foundation is sound"
+its own hypothesis lets the same Bayes update decide it, and it has to earn its verdict:
+early on it outweighs every individual node simply because node mass is spread across forty
+of them, so it only wins once correct answers have actually paid for it.
 
 ---
 
@@ -209,11 +293,14 @@ one that is merely less flashy.
 
 `lib/scan-engine/` is covered by unit tests asserting:
 
-1. graphs containing a cycle are rejected
-2. entropy decreases monotonically across probes
-3. a simulated learner with a known gap at node `X` is diagnosed at `X` within six probes
-   in ≥ 90% of randomized runs
+1. graphs containing a cycle are rejected, and grade-inverted edges are pruned
+2. every selected probe has strictly positive expected information gain
+3. belief moves only in the direction the evidence points
 4. `P(T) = 0` holds for every diagnostic update
+5. a simulated learner with a planted gap is diagnosed exactly >70% of the time on the demo
+   path and >35% across the graph, adjacent >85%, never exceeding the probe budget
+6. a learner who answers everything correctly is told their foundation is sound, rather than
+   handed a fracture anyway
 
 ---
 

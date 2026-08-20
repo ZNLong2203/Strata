@@ -44,19 +44,19 @@ Four layers. **Only two of them call a language model.**
 | Layer | | Does |
 |---|---|---|
 | 1 · Graph synthesis | LLM | Builds the prerequisite DAG. Guarded by cycle rejection, grade monotonicity, and embedding dedupe |
-| 2 · Belief network | **no LLM** | Noisy-AND over the graph, updated by Bayesian Knowledge Tracing |
+| 2 · Belief network | **no LLM** | Weakest-link over the graph, updated by Bayesian Knowledge Tracing |
 | 3 · Probe selection | **no LLM** | Entropy-greedy binary search over a partial order |
 | 4 · Authoring | LLM | Writes isolating questions and repair lessons |
 
-The core idea, as one equation — you can only perform `v` if you hold `v` *and* can do
-everything it rests on:
+The core idea, as one equation — you can perform `v` only as well as the shakiest thing
+it stands on:
 
 ```
-P(Cᵥ) = P(Lᵥ) · ∏ P(C_u)        for every prerequisite u of v
+P(Cᵥ) = min( P(Lᵥ), min P(C_u) )      over every prerequisite u of v
 ```
 
-One low value deep in the graph multiplies through and degrades everything above it, even
-when every skill above is individually fine. **That product is what learning debt is.**
+One broken idea deep in the graph caps everything above it, however solid each of those
+skills is on its own. **That cap is what learning debt is.**
 
 And the search — each probe is chosen to halve the posterior mass over where the root gap lies:
 
@@ -66,8 +66,19 @@ v* = argmax [ H(p) − 𝔼[ H(p | observation at v) ] ]
 
 Answering correctly at `v` eliminates everything beneath it; answering incorrectly collapses
 the candidate set to `v` and below. It is `git bisect`, run on a DAG instead of a commit
-history, with noisy observations instead of certain ones. **Five to six questions locate one
-broken idea among forty-seven candidates.**
+history, with noisy observations instead of certain ones.
+
+Measured against simulated learners with a planted gap, over 400 randomised runs each:
+
+| planted gap | exact | exact or adjacent | probes |
+|---|---|---|---|
+| grade-6 "a fraction is a division" | **77%** | **94%** | 6.3 |
+| across 14 planted gaps, mean | 62% | 82% | 6.4 |
+
+Eight questions cannot be certain about one node in forty when a quarter of multiple-choice
+answers are guesses — so the tool reports its confidence rather than pretending. The number
+that matters for a learner is the second column: the damage chain shows a path, and landing
+on the neighbouring link still puts them in the right place.
 
 > **Turn the language model off and the diagnosis still runs.** With graphs and probes
 > cached, the belief network, probe selection, root search and repair planning are pure
@@ -97,10 +108,13 @@ npm run dev
 ```
 
 ```bash
-npm test                  # scan-engine suite — no database, no API key required
+npm test                       # scan-engine suite — no database, no API key required
+npm run sim:scan -- reciprocal # drive the engine against a simulated learner
 ```
 
-The deterministic core is testable in complete isolation. That is not an accident.
+The deterministic core is testable in complete isolation. That is not an accident — the
+accuracy figures above come from `npm test`, which plants a known gap, answers with the
+full guess-and-slip noise, and checks what comes back.
 
 ## Built with
 

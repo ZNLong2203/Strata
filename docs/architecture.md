@@ -26,7 +26,7 @@
 │  SERVER                                                              │
 │   ┌────────────────────────────────────────────────────────────┐     │
 │   │  lib/scan-engine/     ← deterministic · never calls a model │     │
-│   │    belief.ts    noisy-AND + Bayesian Knowledge Tracing      │     │
+│   │    belief.ts    weakest-link + Bayesian Knowledge Tracing  │     │
 │   │    select.ts    entropy-greedy probe selection              │     │
 │   │    repair.ts    weakest-path DP over the DAG                │     │
 │   │    graph.ts     topo sort · ancestors · invariants          │     │

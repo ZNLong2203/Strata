@@ -14,9 +14,10 @@ export * from "./repair";
 
 import { initBelief, observe } from "./belief";
 import { damageChain, planRepair, yearsBuried } from "./repair";
-import { entropy, isOscillating, rootPosterior, selectProbe, shouldStop } from "./select";
-import type { BktParams, Observation, ScanState, SkillGraph } from "./types";
-import { DIAGNOSTIC_PARAMS } from "./types";
+import { entropy, isOscillating, rootPrior, rootScore, selectProbe, shouldStop, updateRootPosterior } from "./select";
+import { ancestorIndex } from "./graph";
+import type { BktParams, Observation, ProbeFormat, ScanState, SkillGraph } from "./types";
+import { DIAGNOSTIC_PARAMS, GUESS_RATE, SHARPEN_THRESHOLD } from "./types";
 
 /**
  * A scan opens with evidence already in hand: the learner failed the target. That is
@@ -31,10 +32,13 @@ export function startScan(graph: SkillGraph, learnerGrade: number): ScanState {
 
   observe(graph, belief, graph.targetId, false, { ...DIAGNOSTIC_PARAMS, guess: 0.05 });
 
-  const posterior = rootPosterior(graph, belief);
+  // The prior is read off the belief state exactly once. From here the posterior is
+  // carried forward by Bayes on each observation and never recomputed from beliefs.
+  const posterior = rootPrior(graph, belief);
   return {
     graph,
     belief,
+    baseline: { own: { ...belief.own }, can: { ...belief.can } },
     asked: [],
     observations: [{ nodeId: graph.targetId, correct: false }],
     rootPosterior: posterior,
@@ -44,7 +48,7 @@ export function startScan(graph: SkillGraph, learnerGrade: number): ScanState {
 }
 
 export type NextStep =
-  | { kind: "probe"; nodeId: string; confirming: boolean }
+  | { kind: "probe"; nodeId: string; format: ProbeFormat; confirming: boolean }
   | { kind: "fracture"; rootId: string; confidence: number; path: string[]; years: number }
   | { kind: "solid" };
 
@@ -52,7 +56,7 @@ export function nextStep(
   state: ScanState,
   probeQuality?: (nodeId: string) => number,
 ): NextStep {
-  const decision = shouldStop(state.graph, state.belief, state.asked);
+  const decision = shouldStop(state.graph, state.belief, state.rootPosterior, state.asked, state.baseline);
 
   if (decision.stop && decision.reason === "solid") return { kind: "solid" };
 
@@ -67,9 +71,9 @@ export function nextStep(
     };
   }
 
-  const candidate = selectProbe(state.graph, state.belief, state.asked, probeQuality);
+  const candidate = selectProbe(state.graph, state.rootPosterior, state.asked, probeQuality, state.belief, state.baseline);
   if (candidate === null) {
-    const leader = Object.entries(state.rootPosterior).sort((a, b) => b[1] - a[1])[0];
+    const leader = Object.entries(rootScore(state.graph, state.belief, state.rootPosterior, state.baseline)).sort((a, b) => b[1] - a[1])[0];
     if (leader === undefined) return { kind: "solid" };
     const [rootId, confidence] = leader;
     return {
@@ -81,20 +85,32 @@ export function nextStep(
     };
   }
 
-  // An oscillating posterior means a guess or a slip, not a real signal. Re-ask the
-  // current leader in short-answer form, where the guess rate collapses to 0.05.
-  return {
-    kind: "probe",
-    nodeId: candidate.nodeId,
-    confirming: isOscillating(state.entropyTrace),
-  };
+  // Two reasons to spend the extra friction of a short-answer probe: the field has
+  // narrowed to a decision between neighbours, or the posterior is oscillating — the
+  // signature of a guess or a slip rather than a real signal. Either way the answer is
+  // a cleaner channel, not another multiple-choice question.
+  const leader = Math.max(0, ...Object.values(rootScore(state.graph, state.belief, state.rootPosterior, state.baseline)));
+  const confirming = isOscillating(state.entropyTrace);
+  // The guess rate is the binding constraint on how much a probe can tell us, so the
+  // engine only spends multiple-choice on the opening probes, where the field is wide
+  // enough that a cheap bit is still a useful bit.
+  const format: ProbeFormat =
+    confirming || state.asked.length >= 2 || leader > SHARPEN_THRESHOLD ? "short" : "mcq";
+
+  return { kind: "probe", nodeId: candidate.nodeId, format, confirming };
 }
 
 export function applyObservation(
   state: ScanState,
   observation: Observation,
-  params: BktParams = DIAGNOSTIC_PARAMS,
+  base: BktParams = DIAGNOSTIC_PARAMS,
 ): ScanState {
+  // The guess rate is a property of how the question was asked, not a global constant.
+  const params: BktParams = {
+    ...base,
+    guess: GUESS_RATE[observation.format ?? "mcq"],
+  };
+
   const belief = {
     own: { ...state.belief.own },
     can: { ...state.belief.can },
@@ -102,7 +118,13 @@ export function applyObservation(
 
   observe(state.graph, belief, observation.nodeId, observation.correct, params, observation.latencyMs);
 
-  const posterior = rootPosterior(state.graph, belief);
+  const posterior = updateRootPosterior(
+    state.rootPosterior,
+    ancestorIndex(state.graph),
+    observation.nodeId,
+    observation.correct,
+    params,
+  );
   const next: ScanState = {
     ...state,
     belief,

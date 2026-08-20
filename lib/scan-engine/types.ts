@@ -46,9 +46,20 @@ export type Belief = {
   can: Record<string, number>;
 };
 
+/**
+ * Multiple choice is fast and low-friction but leaks a 25% guess rate, which costs real
+ * information per probe. Short answer costs the learner a few more seconds and drops it
+ * to 5%. The engine spends that friction only where it buys the most: on the probes that
+ * separate the final candidates.
+ */
+export type ProbeFormat = "mcq" | "short";
+
+export const GUESS_RATE: Record<ProbeFormat, number> = { mcq: 0.25, short: 0.05 };
+
 export type Observation = {
   nodeId: string;
   correct: boolean;
+  format?: ProbeFormat;
   /** Which wrong idea the learner picked — not merely that they were wrong. */
   chosenMisconceptionId?: string;
   latencyMs?: number;
@@ -70,25 +81,64 @@ export type BktParams = {
   learn: number;
   /** λ — share of a wrong answer blamed on the foundation rather than the node. */
   blame: number;
+  /**
+   * κ — how strongly a correct answer vouches for the foundation beneath it.
+   *
+   * Deliberately larger than `blame`, because the two directions are not symmetric.
+   * Success at v is close to a logical implication: under downward closure you cannot
+   * perform v without everything v rests on. Failure at v is ambiguous — it could be v
+   * itself or anything beneath it, so the blame must be spread thin. Confirmation is
+   * strong evidence; failure is a direction to search.
+   */
+  lift: number;
 };
 
 export const DIAGNOSTIC_PARAMS: BktParams = {
   guess: 0.25,
   slip: 0.1,
   learn: 0,
-  blame: 0.4,
+  blame: 0.25,
+  lift: 0.7,
 };
+
+/** How far evidence travels down the graph, and how fast it weakens per hop. */
+export const PROPAGATION_DEPTH = 8;
+/** Confirmation travels far — it is nearly a logical implication. */
+export const PROPAGATION_DECAY = 0.75;
+/** Doubt travels barely at all — a failure says where to look, not what is broken. */
+export const BLAME_DECAY = 0.35;
 
 export const REPAIR_PARAMS: BktParams = {
   ...DIAGNOSTIC_PARAMS,
   learn: 0.35,
 };
 
+/**
+ * The hypothesis that there is no fracture at all — the failed question was a slip, and
+ * the foundation is sound.
+ *
+ * It lives in the posterior alongside every node rather than being a threshold applied
+ * afterwards. A normalised distribution over node hypotheses alone always sums to one,
+ * so it will hand back a confident root even for a learner who answers everything
+ * correctly; the mass has nowhere else to go. Giving "nothing is broken" its own
+ * hypothesis lets the same Bayes update settle the question.
+ */
+export const NO_FRACTURE = "__none__";
+/**
+ * Prior mass on "no fracture", as a fraction of the total node mass. Roughly the slip
+ * rate: the chance the opening failure was simply a bad moment.
+ */
+export const NO_FRACTURE_PRIOR = 0.12;
+/** How much posterior "nothing is broken" must earn before the scan reports it. */
+export const SOLID_POSTERIOR = 0.5;
+
 export type ScanStatus = "scanning" | "found" | "solid";
 
 export type ScanState = {
   graph: SkillGraph;
   belief: Belief;
+  /** Beliefs as they stood before any probe — the yardstick for foundation decay. */
+  baseline: Belief;
   /** Node ids already probed, in order. */
   asked: string[];
   observations: Observation[];
@@ -100,7 +150,24 @@ export type ScanState = {
   rootConfidence?: number;
 };
 
-export const MAX_PROBES = 6;
+/**
+ * The probe budget, set by measurement rather than by taste.
+ *
+ * A 40-candidate graph carries ~5.3 bits of uncertainty. A multiple-choice probe with a
+ * 25% guess rate returns roughly 0.35 bits; short answer at 5% returns roughly 0.6. Six
+ * multiple-choice probes therefore cannot pin one node in forty, and pretending otherwise
+ * just produces a confident wrong answer. Eight probes, escalating to short answer once
+ * the field narrows, is what the numbers actually support — about two and a half minutes
+ * of the learner's time.
+ */
+export const MAX_PROBES = 8;
+/** Above this posterior, the remaining question is *which of two*, so sharpen the channel. */
+export const SHARPEN_THRESHOLD = 0.3;
+/** Probes left at which the engine stops exploring the field and starts separating leaders. */
+export const ENDGAME_PROBES = 4;
+export const ENDGAME_THRESHOLD = 0.15;
+/** How many hypotheses stay in contention during the endgame. */
+export const ENDGAME_HYPOTHESES = 4;
 export const CONFIDENCE_TO_STOP = 0.75;
 /** Above this, a node counts as held — used to detect "no fracture". */
 export const SOLID_THRESHOLD = 0.8;

@@ -12,8 +12,9 @@ import { applyObservation, nextStep, startScan } from "../lib/scan-engine";
 import { ancestors, candidateSet, successorIndex } from "../lib/scan-engine/graph";
 import type { SkillGraph } from "../lib/scan-engine/types";
 
+import { GUESS_RATE, type ProbeFormat } from "../lib/scan-engine/types";
+
 const SLIP = 0.1;
-const GUESS = 0.25;
 
 /**
  * Ground truth for a simulated learner: they hold everything except one planted gap.
@@ -35,8 +36,8 @@ function trueAbility(g: SkillGraph, plantedRoot: string): Set<string> {
   return broken;
 }
 
-function answer(canDo: boolean, rng: () => number): boolean {
-  return canDo ? rng() > SLIP : rng() < GUESS;
+function answer(canDo: boolean, format: ProbeFormat, rng: () => number): boolean {
+  return canDo ? rng() > SLIP : rng() < GUESS_RATE[format];
 }
 
 function mulberry32(seed: number) {
@@ -60,51 +61,82 @@ export function runOne(g: SkillGraph, plantedRoot: string, seed: number) {
     if (step.kind !== "probe") {
       return { step, probes: state.asked.length, trace };
     }
-    const correct = answer(!broken.has(step.nodeId), rng);
+    const correct = answer(!broken.has(step.nodeId), step.format, rng);
     trace.push(
       `  probe ${i + 1}  grade ${String(g.nodes[step.nodeId]!.typicalGrade).padStart(2)}  ` +
-        `${correct ? "✓" : "✗"}  ${g.nodes[step.nodeId]!.label}`,
+        `${step.format.padEnd(5)} ${correct ? "✓" : "✗"}  ${g.nodes[step.nodeId]!.label}`,
     );
-    state = applyObservation(state, { nodeId: step.nodeId, correct });
+    state = applyObservation(state, { nodeId: step.nodeId, correct, format: step.format });
   }
   return { step: nextStep(state), probes: state.asked.length, trace };
 }
 
-const planted = process.argv[2] ?? "frac-is-division";
-const trials = Number(process.argv[3] ?? 400);
-const g = mathCalculusGraph;
+/** Only run the report when invoked as a script — this module also exports `runOne`
+ *  to the test suite, and importing it must not print anything. */
+const isEntry = process.argv[1]?.endsWith("sim-scan.ts") ?? false;
 
-console.log(`\ngraph: ${Object.keys(g.nodes).length} nodes · ${candidateSet(g).length} candidates beneath ${g.targetId}`);
-console.log(`planted root: ${planted} (grade ${g.nodes[planted]?.typicalGrade})\n`);
+if (isEntry) {
+  const planted = process.argv[2] ?? "frac-is-division";
+  const trials = Number(process.argv[3] ?? 400);
+  const g = mathCalculusGraph;
 
-const demo = runOne(g, planted, 7);
-console.log(demo.trace.join("\n"));
-if (demo.step.kind === "fracture") {
-  const n = g.nodes[demo.step.rootId]!;
-  console.log(
-    `\n  → Root fracture: ${demo.step.rootId} (p=${demo.step.confidence.toFixed(2)}) ` +
-      `after ${demo.probes} probes · grade ${n.typicalGrade} · ${demo.step.years} years buried`,
-  );
-  console.log(`  → Repair path: ${demo.step.path.map((id) => g.nodes[id]!.label).join("  →  ")}\n`);
-}
+  console.log(`\ngraph: ${Object.keys(g.nodes).length} nodes · ${candidateSet(g).length} candidates beneath ${g.targetId}`);
+  console.log(`planted root: ${planted} (grade ${g.nodes[planted]?.typicalGrade})\n`);
 
-let exact = 0;
-let within1 = 0;
-let probeTotal = 0;
-for (let s = 0; s < trials; s++) {
-  const r = runOne(g, planted, s + 1);
-  probeTotal += r.probes;
-  if (r.step.kind !== "fracture") continue;
-  if (r.step.rootId === planted) exact++;
-  else {
-    const dist = Math.abs((g.nodes[r.step.rootId]?.typicalGrade ?? 0) - (g.nodes[planted]?.typicalGrade ?? 0));
-    if (dist <= 1) within1++;
+  const demo = runOne(g, planted, 7);
+  console.log(demo.trace.join("\n"));
+  if (demo.step.kind === "fracture") {
+    const n = g.nodes[demo.step.rootId]!;
+    console.log(
+      `\n  → Root fracture: ${demo.step.rootId} (p=${demo.step.confidence.toFixed(2)}) ` +
+        `after ${demo.probes} probes · grade ${n.typicalGrade} · ${demo.step.years} years buried`,
+    );
+    console.log(`  → Repair path: ${demo.step.path.map((id) => g.nodes[id]!.label).join("  →  ")}\n`);
   }
+
+  /** Undirected hop distance in the DAG — a fairer miss metric than grade distance,
+   *  because the upper graph is sparse and two adjacent nodes there can be years apart. */
+  function hopDistance(g: SkillGraph, a: string, b: string): number {
+    if (a === b) return 0;
+    const succ = successorIndex(g);
+    const seen = new Set([a]);
+    let frontier = [a];
+    for (let d = 1; d <= 4; d++) {
+      const next: string[] = [];
+      for (const v of frontier) {
+        for (const w of [...(succ[v] ?? []), ...(g.prereqs[v] ?? [])]) {
+          if (seen.has(w)) continue;
+          if (w === b) return d;
+          seen.add(w);
+          next.push(w);
+        }
+      }
+      frontier = next;
+    }
+    return 99;
+  }
+
+  let exact = 0;
+  let within1 = 0;
+  let adjacent = 0;
+  let probeTotal = 0;
+  for (let s = 0; s < trials; s++) {
+    const r = runOne(g, planted, s + 1);
+    probeTotal += r.probes;
+    if (r.step.kind !== "fracture") continue;
+    if (r.step.rootId === planted) exact++;
+    else {
+      const dist = Math.abs((g.nodes[r.step.rootId]?.typicalGrade ?? 0) - (g.nodes[planted]?.typicalGrade ?? 0));
+      if (dist <= 1) within1++;
+      if (hopDistance(g, planted, r.step.rootId) <= 1) adjacent++;
+    }
+  }
+
+  console.log(`over ${trials} randomised runs`);
+  console.log(`  exact hit        ${((exact / trials) * 100).toFixed(1)}%`);
+  console.log(`  within one grade ${(((exact + within1) / trials) * 100).toFixed(1)}%`);
+  console.log(`  exact or adjacent ${(((exact + adjacent) / trials) * 100).toFixed(1)}%`);
+  console.log(`  mean probes      ${(probeTotal / trials).toFixed(1)}\n`);
+
+  void ancestors;
 }
-
-console.log(`over ${trials} randomised runs`);
-console.log(`  exact hit        ${((exact / trials) * 100).toFixed(1)}%`);
-console.log(`  within one grade ${(((exact + within1) / trials) * 100).toFixed(1)}%`);
-console.log(`  mean probes      ${(probeTotal / trials).toFixed(1)}\n`);
-
-void ancestors;
