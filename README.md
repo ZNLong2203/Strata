@@ -132,6 +132,16 @@ The deterministic core is testable in complete isolation. That is not an acciden
 accuracy figures above come from `npm test`, which plants a known gap, answers with the
 full guess-and-slip noise, and checks what comes back.
 
+## Deploying
+
+The app is a standard Next.js project with two environment variables. On Vercel: import
+the repository, set `GEMINI_API_KEY` and `DATABASE_URL`, and deploy — `vercel.json` pins
+the region to `sin1` so the app sits next to the database rather than a continent away.
+
+Run `npm run seed` once against the deployment's database to load the reviewed graphs and
+probes. Until that finishes the app still works, but it authors probes live instead of
+reading them, which is slower and puts the demo path on a network round-trip.
+
 ## Built with
 
 Next.js 15 · TypeScript · Tailwind v4 · Drizzle · Postgres ·
