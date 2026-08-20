@@ -38,7 +38,7 @@ function bySubject(): Record<string, typeof SEED_QUESTIONS> {
  */
 export default function SeedScreen() {
   return (
-    <Sheet sheetRef="Sheet 2 · Select">
+    <Sheet sheetRef="Sheet 2 · Select" back={{ href: "/", label: "Home" }}>
       <h1 className="display text-3xl leading-tight font-semibold sm:text-[2.25rem]">
         What did you get wrong?
       </h1>

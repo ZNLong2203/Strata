@@ -190,6 +190,31 @@ Controls stay locked until the learner commits to a prediction:
 Being wrong on purpose is where the learning happens. Twenty lines of code, and it is the
 difference between a toy and a lesson.
 
+## Waiting, going back, and failing
+
+Every route has a loading state, and each one names the work rather than spinning. A blank
+page mid-diagnosis is the worst thing to show: the reader cannot tell a slow database from a
+broken product, so they refresh or leave. "Writing each step against the idea you revealed"
+is a different four seconds from an unexplained wait.
+
+**Taking back an answer** is the back button that matters. The scan withholds right-or-wrong
+feedback on purpose, which means a misclick is indistinguishable from a wrong answer
+afterwards — so without an undo, one slip silently corrupts the diagnosis. It is a single
+deleted row: state is replayed from the observation list, so removing the last one rewinds
+the belief network, the posterior and the choice of next question exactly, with nothing to
+keep in sync. Measured: entropy goes back from 3.44 to 4.20 and the same question is
+offered again.
+
+**Failures are answered in context.** The global boundary says something broke; the one
+inside a run says the thing that actually matters there — your answers are safe, because the
+scan is rebuilt from them rather than held in memory. The classroom boundary explains that
+the cohort may simply not be seeded yet.
+
+A session can now outlive the node it was aimed at, because graphs grow and near-duplicates
+get merged away. That is a scan which can no longer be reconstructed rather than an error to
+report, so it reads as "not found" and says why, instead of crashing halfway through
+someone's diagnosis.
+
 ## Accessibility
 
 Every text colour clears 4.5:1 on its ground, verified numerically. State is never carried

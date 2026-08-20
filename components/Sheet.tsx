@@ -25,6 +25,7 @@ export function Sheet({
   subject,
   wide,
   sessionId,
+  back,
   children,
 }: {
   /** Omitted on the landing and seed screens, which are not part of the run. */
@@ -35,6 +36,8 @@ export function Sheet({
   wide?: boolean;
   /** Enables the two exits a run needs: the machinery, and the way out. */
   sessionId?: string;
+  /** Where "back" goes from here. Omitted on screens that are already the start. */
+  back?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   return (
@@ -55,12 +58,22 @@ export function Sheet({
           over.
         */}
         <header className="border-rule flex items-center justify-between gap-4 border-b px-5 py-3 sm:px-8">
-          <Link
-            href="/"
-            className="display text-[15px] font-bold tracking-[0.2em] uppercase transition-opacity hover:opacity-60"
-          >
-            Strata
-          </Link>
+          <div className="flex items-baseline gap-4">
+            <Link
+              href="/"
+              className="display text-[15px] font-bold tracking-[0.2em] uppercase transition-opacity hover:opacity-60"
+            >
+              Strata
+            </Link>
+            {back && (
+              <Link
+                href={back.href as never}
+                className="label text-ink-faint hover:text-rust transition-colors"
+              >
+                ← {back.label}
+              </Link>
+            )}
+          </div>
 
           <div className="flex items-center gap-4">
             {sessionId && (

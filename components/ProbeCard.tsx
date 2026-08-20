@@ -23,12 +23,15 @@ export function ProbeCard({
   asked,
   estimate,
   action,
+  undoAction,
 }: {
   probe: PresentableProbe;
   sessionId: string;
   asked: number;
   estimate: number;
   action: (formData: FormData) => void;
+  /** Available once there is something to take back. */
+  undoAction: (formData: FormData) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -130,14 +133,45 @@ export function ProbeCard({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-5">
+        <button
+          type="submit"
+          disabled={disabled}
+          className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
+        >
+          {submitting ? "Drilling…" : "Answer"}
+        </button>
+
+        {asked > 0 && <Undo sessionId={sessionId} undoAction={undoAction} />}
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Its own form, because it sits inside the answer form and nested forms are invalid HTML —
+ * `form=""` on the button attaches it to the sibling instead.
+ */
+function Undo({
+  sessionId,
+  undoAction,
+}: {
+  sessionId: string;
+  undoAction: (formData: FormData) => void;
+}) {
+  return (
+    <>
+      <form id="undo-last" action={undoAction} className="hidden">
+        <input type="hidden" name="sessionId" value={sessionId} />
+      </form>
       <button
         type="submit"
-        disabled={disabled}
-        className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:border-hairline disabled:bg-transparent disabled:text-ink-faint disabled:cursor-not-allowed"
+        form="undo-last"
+        className="label text-ink-faint hover:text-rust underline-offset-4 transition-colors hover:underline"
       >
-        {submitting ? "Drilling…" : "Answer"}
+        ← Take back the last answer
       </button>
-    </form>
+    </>
   );
 }
 

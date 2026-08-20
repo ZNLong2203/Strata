@@ -51,6 +51,7 @@ export default async function RepairScreen({
       stage="repair"
       wide
       sessionId={sessionId}
+      back={{ href: `/scan/${sessionId}/fracture`, label: "Fracture" }}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
     >
       <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">

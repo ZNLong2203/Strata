@@ -34,7 +34,18 @@ export async function replayScan(sessionId: string): Promise<{
 
   // loadGraph, not getGraph: a scan started from a typed question may be targeting a node
   // that was synthesised minutes ago and exists only in the database.
-  const graph = await loadGraph(session.subjectId, session.targetNodeId);
+  //
+  // Graphs are mutable now — they grow, and near-duplicates get merged away — so a session
+  // can outlive the node it was aimed at. That is a scan which can no longer be
+  // reconstructed rather than an error to report, so it reads as "not found": the caller
+  // gets null and shows the same page as a mistyped id, instead of an unstyled crash
+  // halfway through someone's diagnosis.
+  let graph;
+  try {
+    graph = await loadGraph(session.subjectId, session.targetNodeId);
+  } catch {
+    return null;
+  }
   let state = startScan(graph, session.learnerGrade);
 
   for (const row of rows) {

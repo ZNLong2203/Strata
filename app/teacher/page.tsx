@@ -98,7 +98,7 @@ export default async function TeacherView() {
     : 0;
 
   return (
-    <Sheet wide sheetRef={`Cohort · ${sessions.length} students`}>
+    <Sheet wide back={{ href: "/", label: "Home" }} sheetRef={`Cohort · ${sessions.length} students`}>
       <p className="label text-rust">Classroom</p>
 
       <h1 className="display mt-4 text-[clamp(1.75rem,4.5vw,2.6rem)] leading-[1.1] font-semibold">

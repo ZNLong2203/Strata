@@ -46,6 +46,7 @@ export default async function MapScreen({
       wide
       sessionId={sessionId}
       subject={SUBJECT_LABELS[session.subjectId]}
+      back={{ href: `/scan/${sessionId}/fracture`, label: "Fracture" }}
       sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()} · Technical`}
     >
       <p className="label text-rust">Technical view</p>

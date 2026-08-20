@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { submitAnswer } from "@/app/actions/scan";
+import { submitAnswer, undoLastAnswer } from "@/app/actions/scan";
 import { DrillGauge, type Visited } from "@/components/DrillGauge";
 import { ProbeCard } from "@/components/ProbeCard";
 import { Sheet } from "@/components/Sheet";
@@ -50,6 +50,7 @@ export default async function ScanScreen({
           asked={state.asked.length}
           estimate={estimateTotal(state.asked.length, state.entropyTrace.at(-1) ?? 4)}
           action={submitAnswer}
+          undoAction={undoLastAnswer}
         />
 
         <DrillGauge
