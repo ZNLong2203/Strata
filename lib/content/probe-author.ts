@@ -45,6 +45,8 @@ Rules, in order of importance:
    is being asked, even if they cannot answer it.
 6. NO GIVEAWAYS. Do not restate the concept in the question. Test whether they hold it,
    do not remind them of it.
+7. NO LATEX. Nothing renders it. Write maths as plain text with Unicode: x², √9, ½, ∫, π,
+   ≤, ×, ÷, −. Never $x$, never \\frac{a}{b}, never \\times.
 
 Reply only with the requested JSON.`;
 

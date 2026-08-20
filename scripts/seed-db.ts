@@ -48,6 +48,7 @@ for (const { subject, label, graph } of graphs) {
         label: n.label,
         statement: n.statement,
         typicalGrade: n.typicalGrade,
+        fragility: n.fragility ?? 3,
         misconceptions: n.misconceptions,
       })),
     )
@@ -57,6 +58,7 @@ for (const { subject, label, graph } of graphs) {
         label: schema.skillNodes.label,
         statement: schema.skillNodes.statement,
         typicalGrade: schema.skillNodes.typicalGrade,
+        fragility: schema.skillNodes.fragility,
         misconceptions: schema.skillNodes.misconceptions,
       },
     });

@@ -29,6 +29,8 @@ export const skillNodes = pgTable(
     label: text("label").notNull(),
     statement: text("statement").notNull(),
     typicalGrade: integer("typical_grade").notNull(),
+    /** Authored 1–5. Weights the prior before any question is asked. */
+    fragility: integer("fragility").notNull().default(3),
     misconceptions: jsonb("misconceptions").$type<Misconception[]>().notNull(),
     /** Used only to merge near-duplicate nodes out of generated graphs. */
     embedding: jsonb("embedding").$type<number[]>(),

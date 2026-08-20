@@ -42,6 +42,8 @@ Rules:
    nothing. The wrong options should be what someone holding this misconception would pick.
 4. THE CHECK IS NOT THE PROBE AGAIN. It must need the reframed idea, in a situation the
    student has not just seen.
+5. NO LATEX. Nothing renders it. Write maths as plain text with Unicode: x², √9, ½, ∫, π,
+   ≤, ×, ÷, −. Never $x$, never \\frac{a}{b}.
 
 Reply only with the requested JSON.`;
 

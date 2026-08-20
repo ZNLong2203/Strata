@@ -22,9 +22,20 @@ export const GeneratedNodeSchema = z.object({
   misconceptions: z.array(MisconceptionSchema).min(1).max(4),
 });
 
+/**
+ * No `minItems`/`maxItems` on this array, deliberately.
+ *
+ * Gemini rejects length bounds on a top-level array of objects with a bare 400 that names
+ * no field, and it cost an hour to find. Size is asked for in the prompt and enforced in
+ * code after parsing, which is where it belonged anyway — a constraint the provider
+ * silently refuses is not a constraint, and one it accepts is still worth re-checking.
+ */
 export const GeneratedGraphSchema = z.object({
-  nodes: z.array(GeneratedNodeSchema).min(12),
+  nodes: z.array(GeneratedNodeSchema),
 });
+
+export const MIN_SYNTHESISED_NODES = 10;
+export const MAX_SYNTHESISED_NODES = 45;
 
 export const ProbeChoiceSchema = z.object({
   id: z.string().describe("A, B, C or D"),

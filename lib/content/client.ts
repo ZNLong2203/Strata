@@ -101,6 +101,19 @@ export async function embed(text: string): Promise<number[]> {
   return values;
 }
 
+/**
+ * The text a node is embedded as.
+ *
+ * Label and statement together, always. Statements are often notation — `quotient-rule`
+ * reads "d/dx (u/v) = (u′v − uv′)/v²" — and a student's question arrives as prose, so
+ * embedding the statement alone scored a question about the quotient rule at 0.6 against
+ * the quotient rule itself and the graph grew a duplicate of a node it already had. The
+ * label carries the words; the statement carries the meaning. Both or neither.
+ */
+export function nodeText(node: { label: string; statement: string }): string {
+  return `${node.label}. ${node.statement}`;
+}
+
 export function cosine(a: readonly number[], b: readonly number[]): number {
   let dot = 0;
   let na = 0;

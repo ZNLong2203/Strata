@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { getGraph } from "@/lib/graphs";
+import { loadGraph } from "@/lib/graphs";
 import { applyObservation, nextStep, startScan, type NextStep } from "@/lib/scan-engine";
 import type { Observation, ScanState } from "@/lib/scan-engine/types";
 
@@ -32,7 +32,9 @@ export async function replayScan(sessionId: string): Promise<{
     .where(eq(schema.observations.sessionId, sessionId))
     .orderBy(asc(schema.observations.order));
 
-  const graph = getGraph(session.subjectId, session.targetNodeId);
+  // loadGraph, not getGraph: a scan started from a typed question may be targeting a node
+  // that was synthesised minutes ago and exists only in the database.
+  const graph = await loadGraph(session.subjectId, session.targetNodeId);
   let state = startScan(graph, session.learnerGrade);
 
   for (const row of rows) {

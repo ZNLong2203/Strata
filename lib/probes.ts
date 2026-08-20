@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { authorProbe } from "@/lib/content/probe-author";
 import { ContentUnavailable } from "@/lib/content/client";
-import { getGraph } from "@/lib/graphs";
+import { loadGraph } from "@/lib/graphs";
 import type { ProbeFormat } from "@/lib/scan-engine/types";
 
 export type PresentableProbe = {
@@ -74,7 +74,7 @@ export async function getProbe(
     throw new ContentUnavailable(`no stored probe for ${nodeId} and offline mode is on`);
   }
 
-  const authored = await authorProbe({ graph: getGraph(subject), nodeId, format });
+  const authored = await authorProbe({ graph: await loadGraph(subject), nodeId, format });
   const id = `${nodeId}--${format}--live`;
 
   if (authored.format === "mcq") {

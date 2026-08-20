@@ -28,6 +28,32 @@ Two subjects, one engine. A student who cannot write a recursive function is tol
 problem is not recursion: it is that they think a variable is a box you put values into,
 which has been quietly true since they were thirteen.
 
+## Bring your own question
+
+Three ways in, in the order they are actually used:
+
+**A photo of your marked work.** Nobody types an integral into a diagnostic tool at eleven
+at night — they have a picture of a test with red marks on it. Strata reads the page, keeps
+only the questions marked wrong, and starts there. About four seconds.
+
+**Type or paste it.** Any maths question from arithmetic to calculus, or any programming
+question. The skill is matched against the graph by embedding; two to four seconds when it
+is already there.
+
+**Or pick one of five.** Curated, and the only path that touches nothing external at all.
+
+### The graph grows
+
+When a question lands on a skill no graph covers, the graph extends upward to reach it and
+the extension is written back. That costs about a minute — once, ever, for everyone. The
+second student to ask about determinants gets the first student's graph.
+
+Two subjects, deliberately. The machinery synthesised a 28-node chemistry graph reaching
+back to grade 1 during testing, and it is switched off anyway: fragility ratings,
+misconceptions and grade placements are the difference between a diagnosis and a guess, and
+those were reviewed by hand for mathematics and computer science. Anything else is turned
+away by name rather than answered badly.
+
 ## What Strata does
 
 ```

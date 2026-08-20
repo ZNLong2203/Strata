@@ -1,8 +1,16 @@
-import { startFromSeedQuestion } from "@/app/actions/scan";
+import { startFromPhoto, startFromSeedQuestion, startFromText } from "@/app/actions/start";
+import { StartForms } from "@/components/StartForms";
 import { Sheet } from "@/components/Sheet";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
 import { getGraph } from "@/lib/graphs";
 import { ancestors } from "@/lib/scan-engine/graph";
+
+/**
+ * Locating a question usually takes two seconds and occasionally takes a minute, because
+ * a skill nobody has asked about before makes the graph grow before the scan can start.
+ * The platform default would cut that off partway through and leave a half-written graph.
+ */
+export const maxDuration = 300;
 
 const SUBJECT_LABELS: Record<string, string> = {
   math: "Mathematics",
@@ -27,14 +35,19 @@ export default function SeedScreen() {
   return (
     <Sheet sheetRef="Sheet 2 · Select">
       <h1 className="display text-3xl leading-tight font-semibold sm:text-[2.25rem]">
-        Which one did you get wrong?
+        What did you get wrong?
       </h1>
       <p className="text-ink-mid mt-4 max-w-lg text-[17px]">
-        Strata will not explain it. It will find out what broke underneath it.
+        Strata will not explain it. It will find out what broke underneath it — bring
+        anything from arithmetic to calculus, or any programming question.
       </p>
 
+      <StartForms photoAction={startFromPhoto} textAction={startFromText} />
+
+      <p className="label text-ink-faint mt-10">C · Or start from one of these</p>
+
       {Object.entries(bySubject()).map(([subject, questions]) => (
-        <section key={subject} className="mt-9">
+        <section key={subject} className="mt-5">
           <p className="label text-ink-faint border-hairline mb-3 border-b pb-1.5">
             {SUBJECT_LABELS[subject] ?? subject}
           </p>

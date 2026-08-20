@@ -1,53 +1,10 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { getGraph } from "@/lib/graphs";
 import { getProbe } from "@/lib/probes";
 import { recordObservation, replayScan } from "@/lib/session";
-import { seedQuestionById } from "@/data/seed/questions";
-
-const COOKIE = "strata_sid";
-
-/** No accounts. A cookie is enough to keep a scan attached to whoever started it. */
-async function anonId(): Promise<string> {
-  const jar = await cookies();
-  const existing = jar.get(COOKIE)?.value;
-  if (existing) return existing;
-
-  const fresh = randomUUID();
-  jar.set(COOKIE, fresh, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 90,
-  });
-  return fresh;
-}
-
-export async function startFromSeedQuestion(formData: FormData) {
-  const questionId = String(formData.get("questionId") ?? "");
-  const seed = seedQuestionById(questionId);
-  if (!seed) throw new Error(`unknown seed question: ${questionId}`);
-
-  const graph = getGraph(seed.subject, seed.targetNodeId);
-  const sessionId = randomUUID();
-
-  await db.insert(schema.sessions).values({
-    id: sessionId,
-    anonId: await anonId(),
-    subjectId: seed.subject,
-    targetNodeId: seed.targetNodeId,
-    seedQuestion: seed.question,
-    learnerGrade: graph.nodes[seed.targetNodeId]?.typicalGrade ?? seed.grade,
-    status: "scanning",
-  });
-
-  redirect(`/scan/${sessionId}`);
-}
 
 export async function submitAnswer(formData: FormData) {
   const sessionId = String(formData.get("sessionId") ?? "");
