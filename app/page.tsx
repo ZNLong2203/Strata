@@ -30,14 +30,23 @@ export default function Landing() {
             the idea that actually broke.
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center gap-5">
+          <p className="label text-ink-faint mt-7">
+            Photo or paste · ~6 questions · no account
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-5">
             <Link
               href="/scan"
               className="display border-rule bg-rule text-paper hover:bg-rust border-2 px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors"
             >
               Start with a question you got wrong
             </Link>
-            <span className="label text-ink-faint">Photo or paste · ~6 questions · no account</span>
+            <Link
+              href="/teacher"
+              className="label text-ink-faint hover:text-rust underline-offset-4 transition-colors hover:underline"
+            >
+              Or see what a whole class looks like →
+            </Link>
           </div>
         </div>
 

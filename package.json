@@ -16,7 +16,8 @@
     "sim:scan": "tsx scripts/sim-scan.ts",
     "seed": "tsx scripts/seed-db.ts",
     "verify:offline": "tsx scripts/verify-offline.ts",
-    "spend": "tsx scripts/spend.ts"
+    "spend": "tsx scripts/spend.ts",
+    "seed:classroom": "tsx scripts/seed-classroom.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.0",

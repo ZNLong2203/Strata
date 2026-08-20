@@ -52,6 +52,39 @@ export async function replayScan(sessionId: string): Promise<{
   return { session, state, step: nextStep(state) };
 }
 
+/**
+ * Write the scan's verdict back onto the session.
+ *
+ * Shared rather than inlined in the answer action, because everything that drives a scan
+ * has to leave the same trace: 49 sessions accumulated during testing with no stored
+ * outcome at all, because the scripts recorded observations directly and only the browser
+ * path wrote the result. Anything reading across sessions — the classroom view — saw
+ * nothing.
+ */
+export async function persistOutcome(sessionId: string): Promise<void> {
+  const scan = await replayScan(sessionId);
+  if (!scan) return;
+
+  if (scan.step.kind === "fracture") {
+    await db
+      .update(schema.sessions)
+      .set({
+        status: "found",
+        rootNodeId: scan.step.rootId,
+        rootConfidence: scan.step.confidence,
+      })
+      .where(eq(schema.sessions.id, sessionId));
+    return;
+  }
+
+  if (scan.step.kind === "solid") {
+    await db
+      .update(schema.sessions)
+      .set({ status: "solid", rootNodeId: null, rootConfidence: null })
+      .where(eq(schema.sessions.id, sessionId));
+  }
+}
+
 export async function recordObservation(args: {
   sessionId: string;
   nodeId: string;

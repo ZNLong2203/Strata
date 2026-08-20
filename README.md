@@ -158,6 +158,18 @@ The deterministic core is testable in complete isolation. That is not an acciden
 accuracy figures above come from `npm test`, which plants a known gap, answers with the
 full guess-and-slip noise, and checks what comes back.
 
+## Classroom view
+
+`/teacher` puts one cohort's fractures on a single cross-section. Twelve of twenty-four
+students broke in grade 6–7, most on the same idea — a different fact from "some of them are
+struggling", and a different lesson plan.
+
+It leads with a grade band rather than a concept on purpose: naming the exact node is right
+about two thirds of the time, naming the right bed about nine tenths, and a teacher needs
+the reliable claim. Run `npm run seed:classroom` to scan a demo cohort — simulated students,
+real engine, real stored probes, real answer noise, and every verdict stored as it came out.
+It makes no model calls.
+
 ## What it costs to run
 
 Almost all of the model spend on this project was content authored once and stored, and it

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getProbe } from "@/lib/probes";
-import { recordObservation, replayScan } from "@/lib/session";
+import { persistOutcome, recordObservation, replayScan } from "@/lib/session";
 
 export async function submitAnswer(formData: FormData) {
   const sessionId = String(formData.get("sessionId") ?? "");
@@ -49,23 +49,8 @@ export async function submitAnswer(formData: FormData) {
   const after = await replayScan(sessionId);
   if (!after) redirect("/scan");
 
-  if (after.step.kind === "fracture") {
-    await db
-      .update(schema.sessions)
-      .set({
-        status: "found",
-        rootNodeId: after.step.rootId,
-        rootConfidence: after.step.confidence,
-      })
-      .where(eq(schema.sessions.id, sessionId));
-    redirect(`/scan/${sessionId}/fracture`);
-  }
-
-  if (after.step.kind === "solid") {
-    await db
-      .update(schema.sessions)
-      .set({ status: "solid" })
-      .where(eq(schema.sessions.id, sessionId));
+  if (after.step.kind !== "probe") {
+    await persistOutcome(sessionId);
     redirect(`/scan/${sessionId}/fracture`);
   }
 

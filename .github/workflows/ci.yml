@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      # The scan engine and the content guards are pure functions with no database and no
+      # API key, which is the point — the part that decides the diagnosis is testable in
+      # isolation, so CI needs no secrets.
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npx next build
+        env:
+          DATABASE_URL: postgresql://unused:unused@localhost:5432/unused
