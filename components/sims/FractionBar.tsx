@@ -34,17 +34,17 @@ export function FractionBar({
   const share = whole / sharers;
 
   return (
-    <div className="border-hairline bg-void/40 flex flex-col gap-5 rounded-sm border p-5">
+    <div className="border-rule bg-paper-raised flex flex-col gap-5 border-2 p-5">
       <div className="flex items-baseline gap-6 font-mono">
-        <span className="text-drill text-2xl tabular-nums">
+        <span className="text-rust display text-2xl font-bold tabular-nums">
           {whole}/{sharers}
         </span>
-        <span className="text-ink-faint text-sm">is</span>
-        <span className="text-drill text-2xl tabular-nums">
+        <span className="text-ink-faint label">is</span>
+        <span className="text-rust display text-2xl font-bold tabular-nums">
           {whole} ÷ {sharers}
         </span>
-        <span className="text-ink-faint text-sm">=</span>
-        <span className="text-healed text-2xl tabular-nums">{format(share)}</span>
+        <span className="text-ink-faint label">=</span>
+        <span className="text-moss display text-2xl font-bold tabular-nums">{format(share)}</span>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -53,9 +53,9 @@ export function FractionBar({
             {Array.from({ length: sharers }, (_, sliceIndex) => (
               <div
                 key={sliceIndex}
-                className={`h-7 flex-1 rounded-[1px] transition-colors duration-200 ${
+                className={`border-rule h-7 flex-1 border transition-colors duration-200 ${
                   // One person takes one slice out of every bar — that is the division.
-                  sliceIndex === 0 ? "bg-drill" : "bg-raised"
+                  sliceIndex === 0 ? "bg-rust" : "bg-paper-deep"
                 }`}
               />
             ))}
@@ -63,14 +63,14 @@ export function FractionBar({
         ))}
       </div>
 
-      <p className="text-ink-muted text-sm">
+      <p className="text-ink-mid text-[14px]">
         {whole} {unit} shared between {sharers}. The lit slices are{" "}
-        <span className="text-drill">one person&apos;s share</span> — {whole} pieces, each a{" "}
+        <span className="text-rust font-semibold">one person&apos;s share</span> — {whole} pieces, each a{" "}
         {ordinal(sharers)}, which is {format(share)} of a {unit.replace(/s$/, "")}.
       </p>
 
       <label className="flex items-center gap-4">
-        <span className="text-ink-faint w-24 shrink-0 font-mono text-[11px]">
+        <span className="label text-ink-faint w-24 shrink-0">
           sharing between
         </span>
         <input
@@ -80,10 +80,10 @@ export function FractionBar({
           value={sharers}
           disabled={locked}
           onChange={(event) => setSharers(Number(event.target.value))}
-          className="accent-drill h-1 flex-1 cursor-grab disabled:cursor-not-allowed disabled:opacity-30"
+          className="h-4 flex-1 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Number of people sharing"
         />
-        <span className="text-ink w-8 text-right font-mono text-sm tabular-nums">
+        <span className="text-ink w-8 text-right font-mono text-sm font-bold tabular-nums">
           {sharers}
         </span>
       </label>

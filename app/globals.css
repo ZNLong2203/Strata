@@ -1,89 +1,144 @@
 @import "tailwindcss";
 
 /*
- * Strata reads as a stratigraphic cross-section: the surface is recent and cool, depth is
- * old and warm, and the fracture glows through the layers. It commits to one dark world —
- * the drill only reads as a drill against rock.
+ * Strata is printed, not lit.
+ *
+ * The reference is a 1960s geological survey sheet: buff stock, a handful of flat spot
+ * inks, heavy rules, engineered labels, and halftone where a solid would be too loud. That
+ * is not a mood — it is the subject's own visual world. Stratigraphic cross-sections have
+ * been drawn exactly this way for a century, so the drill and the fracture belong here
+ * rather than being decoration laid over a generic light theme.
+ *
+ * The earlier build was obsidian-dark, which suited the drilling half and actively fought
+ * the other one. Repair is ten minutes of reading, thinking and dragging; that is not work
+ * to do on black. One world, warm, readable for an hour.
  */
 @theme {
-  --color-void: #07090e;
-  --color-panel: #0e121b;
-  --color-raised: #151b27;
-  --color-hairline: #1e2637;
+  /* Stock */
+  --color-paper: #e9e3d5;
+  --color-paper-deep: #ded6c4;
+  --color-paper-raised: #f3eee2;
+  --color-rule: #1a1714;
+  --color-hairline: #bdb4a0;
 
-  --color-strata-0: #1e2636;
-  --color-strata-1: #232838;
-  --color-strata-2: #2a2a35;
-  --color-strata-3: #322b2e;
-  --color-strata-4: #3a2c26;
-  --color-strata-5: #402e1f;
+  /*
+   * Ink. Every value here clears 4.5:1 on the paper ground — checked, not eyeballed. The
+   * first pass used the colours a survey sheet actually prints and three of them failed
+   * for text, which matters more than usual because this palette carries small uppercase
+   * mono labels almost everywhere.
+   */
+  --color-ink: #1a1714;
+  --color-ink-mid: #56504a;
+  --color-ink-faint: #6b645c;
 
-  --color-fracture: #ff5a36;
-  --color-fracture-dim: #b33a22;
-  --color-drill: #f5a623;
-  --color-healed: #3ddc97;
-  --color-uncertain: #6e7a93;
+  /* Spot inks — flat, printed, never gradient */
+  --color-ochre: #c9a227;
+  --color-rust: #995332;
+  --color-moss: #596a4e;
+  --color-slate: #4a5a6a;
 
-  --color-ink: #eceff6;
-  --color-ink-muted: #8c96ac;
-  --color-ink-faint: #4e566b;
+  /* Semantic */
+  --color-fracture: #bd321e;
+  --color-healed: #35674a;
+  --color-drill: #845f14;
 
-  --font-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /*
+   * The stratigraphic ramp: cool and pale at the surface, warm and dark with age. Read top
+   * to bottom as recent to ancient — the same convention a real survey sheet uses, which is
+   * why the gauge needs no legend.
+   */
+  --color-bed-12: #ccd4d9;
+  --color-bed-11: #bfc8c4;
+  --color-bed-10: #c5c6ab;
+  --color-bed-9: #cfc195;
+  --color-bed-8: #d4b480;
+  --color-bed-7: #cb9c6d;
+  --color-bed-6: #c0865b;
+  --color-bed-5: #af714e;
+  --color-bed-4: #985b40;
+
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Literata", Georgia, serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--color-void);
+  background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
-/* The depth readout is the protagonist of the scan screen, not the question. */
-.depth-numeral {
-  font-family: var(--font-display);
-  font-variation-settings: "wdth" 85, "wght" 800;
-  font-size: clamp(3rem, 8vw, 5.5rem);
-  line-height: 0.85;
-  letter-spacing: -0.03em;
+/* ── Print artefacts ──────────────────────────────────────────────────────
+   Paper is not flat. A faint fibre grain plus a halftone screen where a panel
+   would otherwise read as a solid colour block — the two textures are what stop
+   this looking like a light-mode repaint of a dark app. */
+
+.grain {
+  background-image:
+    repeating-linear-gradient(94deg, rgb(26 23 20 / 0.018) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(4deg, rgb(26 23 20 / 0.012) 0 1px, transparent 1px 4px);
 }
 
-.eyebrow {
+.halftone {
+  background-image: radial-gradient(circle at center, rgb(26 23 20 / 0.13) 1px, transparent 1.4px);
+  background-size: 5px 5px;
+}
+
+.halftone-dense {
+  background-image: radial-gradient(circle at center, rgb(26 23 20 / 0.2) 1.1px, transparent 1.5px);
+  background-size: 4px 4px;
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 92;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+/* Survey sheets label everything in small, wide, uppercase type. */
+.label {
   font-family: var(--font-mono);
   font-size: 0.625rem;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  line-height: 1.4;
 }
 
-/* Rock stratum: a faint grain so layers read as sediment rather than flat bands. */
-.stratum {
-  background-image: repeating-linear-gradient(
-    92deg,
-    rgb(255 255 255 / 0.022) 0px,
-    rgb(255 255 255 / 0.022) 1px,
-    transparent 1px,
-    transparent 4px
-  );
+/* The depth readout is set like a sheet number: condensed, heavy, unmissable. */
+.numeral {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 78, "wght" 700;
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes drill-shudder {
+/* ── Motion ───────────────────────────────────────────────────────────── */
+
+@keyframes bit-shudder {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-2px); }
-  45% { transform: translateX(2px); }
-  70% { transform: translateX(-1px); }
+  22% { transform: translateX(-2px); }
+  48% { transform: translateX(2px); }
+  74% { transform: translateX(-1px); }
 }
-.shudder { animation: drill-shudder 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.shudder { animation: bit-shudder 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-@keyframes fracture-pulse {
+@keyframes ink-pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  50% { opacity: 0.5; }
 }
-.pulse { animation: fracture-pulse 1.9s ease-in-out infinite; }
+.pulse { animation: ink-pulse 1.8s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -94,11 +149,45 @@ body {
 }
 
 ::selection {
-  background: var(--color-fracture);
-  color: var(--color-void);
+  background: var(--color-ochre);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-drill);
+  outline: 2px solid var(--color-rust);
   outline-offset: 2px;
 }
+
+/* Range inputs read as printed instruments rather than OS chrome. */
+input[type="range"] {
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+}
+input[type="range"]:active { cursor: grabbing; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--color-ink);
+}
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: var(--color-ink);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--color-rust);
+  border: 2px solid var(--color-ink);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-rust);
+  border: 2px solid var(--color-ink);
+}
+input[type="range"]:disabled::-webkit-slider-thumb { background: var(--color-hairline); }
+input[type="range"]:disabled::-moz-range-thumb { background: var(--color-hairline); }

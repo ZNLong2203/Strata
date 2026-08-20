@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090e",
+  themeColor: "#e9e3d5",
   width: "device-width",
   initialScale: 1,
 };
@@ -21,10 +21,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,600;12..96,75..100,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,400..800&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&family=Space+Mono:wght@400;700&display=swap"
         />
       </head>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="grain min-h-dvh antialiased">{children}</body>
     </html>
   );
 }

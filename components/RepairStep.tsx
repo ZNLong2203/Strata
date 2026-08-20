@@ -52,20 +52,20 @@ export function RepairStep({
 
   return (
     <section className="flex flex-col gap-7">
-      <header className="flex items-baseline justify-between gap-4">
-        <p className="eyebrow text-ink-faint">
-          step {stepIndex + 1} of {totalSteps} · grade {grade}
+      <header className="border-hairline flex items-baseline justify-between gap-4 border-b pb-2">
+        <p className="label text-ink-faint">
+          Step {stepIndex + 1} / {totalSteps} · Bed {String(grade).padStart(2, "0")}
         </p>
-        <p className="text-ink-faint font-mono text-[11px]">{nodeLabel}</p>
+        <p className="label text-ink-faint text-right">{nodeLabel}</p>
       </header>
 
-      <p className="font-display border-drill border-l-2 pl-5 text-xl leading-snug font-medium text-balance">
+      <p className="display border-rust border-l-4 pl-5 text-xl leading-snug font-semibold text-balance">
         {lesson.reframe}
       </p>
 
       {/* ── Predict ─────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
-        <p className="text-ink-muted text-[15px]">{lesson.predictQuestion}</p>
+        <p className="text-ink-mid text-[15px]">{lesson.predictQuestion}</p>
         <div className="flex flex-col gap-2">
           {lesson.predictOptions.map((option, index) => {
             const chosen = predicted === index;
@@ -81,14 +81,14 @@ export function RepairStep({
                   setPredicted(index);
                   setPhase("observe");
                 }}
-                className={`rounded-sm border px-4 py-3 text-left text-[15px] transition-all ${
+                className={`border-2 px-4 py-3 text-left text-[15px] transition-colors ${
                   revealed && isAnswer
-                    ? "border-healed bg-healed/10 text-ink"
+                    ? "border-moss bg-moss/15 text-ink"
                     : revealed && chosen
-                      ? "border-fracture bg-fracture/10 text-ink-muted"
+                      ? "border-fracture bg-fracture/10 text-ink-mid"
                       : revealed
                         ? "border-hairline text-ink-faint"
-                        : "border-hairline bg-panel text-ink-muted hover:border-drill hover:text-ink"
+                        : "border-hairline bg-paper-raised text-ink-mid hover:border-rule hover:text-ink"
                 }`}
               >
                 {option}
@@ -98,7 +98,7 @@ export function RepairStep({
         </div>
 
         {phase !== "predict" && (
-          <p className={`text-sm ${wasWrong ? "text-drill" : "text-ink-faint"}`}>
+          <p className={`text-[14px] ${wasWrong ? "text-rust" : "text-ink-faint"}`}>
             {wasWrong
               ? "That is the version worth losing. Drag it and watch where it breaks."
               : "Right — now watch why, so it stays right under pressure."}
@@ -116,7 +116,7 @@ export function RepairStep({
             locked={phase === "predict"}
           />
           {phase === "predict" && (
-            <p className="text-ink-faint mt-2 text-xs">
+            <p className="text-ink-faint mt-2 text-[13px]">
               Locked until you commit to an answer. Guessing costs nothing; not committing
               costs the point of the exercise.
             </p>
@@ -126,22 +126,22 @@ export function RepairStep({
 
       {/* ── Check ───────────────────────────────────────────────── */}
       {phase !== "predict" && (
-        <form action={action} className="border-hairline flex flex-col gap-3 border-t pt-6">
+        <form action={action} className="border-rule flex flex-col gap-3 border-t pt-6">
           <input type="hidden" name="sessionId" value={sessionId} />
           <input type="hidden" name="stepId" value={stepId} />
-          <p className="text-ink-muted text-[15px]">{lesson.checkQuestion}</p>
+          <p className="text-ink-mid text-[15px]">{lesson.checkQuestion}</p>
           <div className="flex gap-3">
             <input
               name="answer"
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
               placeholder="your answer"
-              className="border-hairline bg-panel text-ink placeholder:text-ink-faint focus:border-drill flex-1 rounded-sm border px-4 py-3 font-mono text-[15px] outline-none transition-colors"
+              className="border-hairline bg-paper-raised text-ink placeholder:text-ink-faint focus:border-rule flex-1 border-2 px-4 py-3 font-mono text-[15px] outline-none transition-colors"
             />
             <button
               type="submit"
               disabled={answer.trim() === ""}
-              className="bg-ink text-void hover:bg-healed rounded-sm px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-25"
+              className="display border-rule bg-rule text-paper hover:bg-moss border-2 px-6 py-3 text-sm font-bold tracking-wide uppercase transition-colors disabled:opacity-25"
             >
               {stepIndex + 1 === totalSteps ? "Seal it" : "Next layer"}
             </button>

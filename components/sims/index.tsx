@@ -95,9 +95,9 @@ const num = (value: unknown, fallback: number, lo: number, hi: number): number =
  */
 function Unbuilt({ template }: { template: string }) {
   return (
-    <div className="border-hairline bg-void/40 rounded-sm border border-dashed p-5">
-      <p className="text-ink-faint font-mono text-[11px]">{template}</p>
-      <p className="text-ink-muted mt-2 text-sm">
+    <div className="border-hairline bg-paper-raised border-2 border-dashed p-5">
+      <p className="label text-ink-faint">{template}</p>
+      <p className="text-ink-mid mt-2 text-[14px]">
         This simulation is not built yet — read the reframe above and answer the check.
       </p>
     </div>

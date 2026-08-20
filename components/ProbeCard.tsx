@@ -63,7 +63,7 @@ export function ProbeCard({
       ref={formRef}
       action={action}
       onSubmit={() => setSubmitting(true)}
-      className="flex w-full max-w-xl flex-col gap-8"
+      className="flex w-full max-w-xl flex-col gap-7"
     >
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="probeId" value={probe.id} />
@@ -71,11 +71,11 @@ export function ProbeCard({
       <input type="hidden" name="answer" value={probe.format === "mcq" ? (selected ?? "") : text} />
       <LatencyField shownAt={shownAt} />
 
-      <p className="eyebrow text-ink-faint">
-        question {asked + 1} of ~{estimate}
+      <p className="label text-ink-faint">
+        Question {asked + 1} of ~{estimate}
       </p>
 
-      <h1 className="font-display text-balance text-2xl leading-snug font-semibold sm:text-[1.75rem]">
+      <h1 className="display text-[1.6rem] leading-[1.25] font-semibold sm:text-[2rem]">
         {probe.prompt}
       </h1>
 
@@ -89,15 +89,15 @@ export function ProbeCard({
                 type="button"
                 onClick={() => setSelected(choice.id)}
                 aria-pressed={active}
-                className={`group flex items-center gap-3 rounded-sm border px-4 py-3.5 text-left transition-all duration-150 ${
+                className={`group flex items-start gap-3 border-2 px-4 py-3.5 text-left transition-colors duration-150 ${
                   active
-                    ? "border-drill bg-drill/10 text-ink"
-                    : "border-hairline bg-panel text-ink-muted hover:border-uncertain hover:text-ink"
+                    ? "border-rule bg-ochre/25 text-ink"
+                    : "border-hairline bg-paper-raised text-ink-mid hover:border-rule hover:text-ink"
                 }`}
               >
                 <span
-                  className={`font-mono text-[10px] transition-colors ${
-                    active ? "text-drill" : "text-ink-faint"
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border font-mono text-[10px] font-bold transition-colors ${
+                    active ? "border-rule bg-rule text-paper" : "border-hairline text-ink-faint"
                   }`}
                 >
                   {index + 1}
@@ -114,9 +114,9 @@ export function ProbeCard({
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="one word or one number"
-            className="border-hairline bg-panel text-ink placeholder:text-ink-faint focus:border-drill w-full rounded-sm border px-4 py-3.5 font-mono text-[15px] outline-none transition-colors"
+            className="border-hairline bg-paper-raised text-ink placeholder:text-ink-faint focus:border-rule w-full border-2 px-4 py-3.5 font-mono text-[15px] outline-none transition-colors"
           />
-          <p className="text-ink-faint text-xs">
+          <p className="text-ink-faint text-[13px]">
             Typed, not chosen — there is nothing to guess between.
           </p>
         </div>
@@ -125,7 +125,7 @@ export function ProbeCard({
       <button
         type="submit"
         disabled={disabled}
-        className="bg-ink text-void hover:bg-drill w-fit rounded-sm px-6 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-25"
+        className="display border-rule bg-rule text-paper hover:bg-rust w-fit border-2 px-7 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-25"
       >
         {submitting ? "Drilling…" : "Answer"}
       </button>

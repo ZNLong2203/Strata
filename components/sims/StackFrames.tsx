@@ -55,12 +55,12 @@ export function StackFrames({ fn, arg, depthLimit, locked }: StackFramesParams &
   const atEnd = index >= timeline.length - 1;
 
   return (
-    <div className="border-hairline bg-void/40 flex flex-col gap-5 rounded-sm border p-5">
+    <div className="border-rule bg-paper-raised flex flex-col gap-5 border-2 p-5">
       <div className="flex items-baseline justify-between gap-4">
-        <code className="text-drill font-mono text-sm">
+        <code className="text-rust font-mono text-sm font-bold">
           {fn}({start})
         </code>
-        <span className="text-ink-faint font-mono text-[11px]">
+        <span className="label text-ink-faint">
           {step.frames.length} frame{step.frames.length === 1 ? "" : "s"} on the stack
         </span>
       </div>
@@ -69,33 +69,33 @@ export function StackFrames({ fn, arg, depthLimit, locked }: StackFramesParams &
         {step.frames.map((frame, depth) => (
           <li
             key={`${frame.n}-${depth}`}
-            className={`flex items-center justify-between rounded-sm border px-3 py-2 font-mono text-[13px] transition-colors ${
+            className={`flex items-center justify-between border-2 px-3 py-2 font-mono text-[13px] transition-colors ${
               frame.returned !== undefined
-                ? "border-healed/40 bg-healed/5 text-ink-muted"
+                ? "border-moss bg-moss/10 text-ink-mid"
                 : depth === step.frames.length - 1
-                  ? "border-drill bg-drill/10 text-ink"
-                  : "border-hairline bg-panel text-ink-muted"
+                  ? "border-rule bg-ochre/25 text-ink"
+                  : "border-hairline bg-paper text-ink-mid"
             }`}
             style={{ marginLeft: `${depth * 12}px` }}
           >
             <span>
-              {fn}(n = <span className="text-drill">{frame.n}</span>)
+              {fn}(n = <span className="text-rust font-bold">{frame.n}</span>)
             </span>
-            <span className={frame.returned !== undefined ? "text-healed" : "text-ink-faint"}>
+            <span className={frame.returned !== undefined ? "text-moss font-bold" : "text-ink-faint"}>
               {frame.returned !== undefined ? `→ ${frame.returned}` : "waiting"}
             </span>
           </li>
         ))}
       </ol>
 
-      <p className="text-ink-muted min-h-[2.5rem] text-sm">{step.note}</p>
+      <p className="text-ink-mid min-h-[2.5rem] text-[14px]">{step.note}</p>
 
       <div className="flex items-center gap-3">
         <button
           type="button"
           disabled={locked || index === 0}
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
-          className="border-hairline text-ink-muted hover:border-uncertain hover:text-ink rounded-sm border px-3 py-1.5 font-mono text-xs transition-colors disabled:opacity-25"
+          className="border-hairline text-ink-mid hover:border-rule hover:text-ink border-2 px-3 py-1.5 font-mono text-xs transition-colors disabled:opacity-25"
         >
           ← back
         </button>
@@ -103,15 +103,15 @@ export function StackFrames({ fn, arg, depthLimit, locked }: StackFramesParams &
           type="button"
           disabled={locked || atEnd}
           onClick={() => setIndex((i) => Math.min(timeline.length - 1, i + 1))}
-          className="bg-drill text-void rounded-sm px-4 py-1.5 font-mono text-xs font-semibold transition-opacity disabled:opacity-25"
+          className="bg-rule text-paper border-rule border-2 px-4 py-1.5 font-mono text-xs font-bold transition-opacity disabled:opacity-25"
         >
           step →
         </button>
-        <span className="text-ink-faint font-mono text-[11px] tabular-nums">
+        <span className="label text-ink-faint tabular-nums">
           {index + 1} / {timeline.length}
         </span>
         {atEnd && (
-          <span className="text-healed font-mono text-[11px]">
+          <span className="text-moss label">
             every n survived its own call
           </span>
         )}

@@ -28,8 +28,8 @@ export function NameBinding({ names, values, locked }: NameBindingParams & { loc
   const anyShared = Object.values(shared).some((count) => count > 1);
 
   return (
-    <div className="border-hairline bg-void/40 flex flex-col gap-5 rounded-sm border p-5">
-      <p className="text-ink-faint font-mono text-[11px]">
+    <div className="border-rule bg-paper-raised flex flex-col gap-5 border-2 p-5">
+      <p className="label text-ink-faint">
         {picked ? `now click where “${picked}” should point` : "click a name, then a value"}
       </p>
 
@@ -42,23 +42,23 @@ export function NameBinding({ names, values, locked }: NameBindingParams & { loc
                 type="button"
                 disabled={locked}
                 onClick={() => setPicked(name)}
-                className={`rounded-sm border px-3 py-2 text-right font-mono text-[13px] transition-colors ${
+                className={`border-2 px-3 py-2 text-right font-mono text-[13px] transition-colors ${
                   picked === name
-                    ? "border-drill bg-drill/10 text-ink"
-                    : "border-hairline bg-panel text-ink-muted hover:border-uncertain hover:text-ink"
+                    ? "border-rule bg-ochre/25 text-ink"
+                    : "border-hairline bg-paper text-ink-mid hover:border-uncertain hover:text-ink"
                 }`}
               >
                 {name}
               </button>
               <span
                 className={`text-center font-mono text-sm ${
-                  (shared[target] ?? 0) > 1 ? "text-healed" : "text-ink-faint"
+                  (shared[target] ?? 0) > 1 ? "text-moss" : "text-ink-faint"
                 }`}
                 aria-hidden="true"
               >
                 →
               </span>
-              <span className="text-ink-faint font-mono text-[11px]">
+              <span className="label text-ink-faint">
                 {safeValues[target] ?? "—"}
               </span>
             </div>
@@ -66,7 +66,7 @@ export function NameBinding({ names, values, locked }: NameBindingParams & { loc
         })}
       </div>
 
-      <div className="border-hairline flex flex-col gap-2 border-t pt-4">
+      <div className="border-rule flex flex-col gap-2 border-t pt-4">
         {safeValues.map((value, index) => (
           <button
             key={value}
@@ -77,15 +77,15 @@ export function NameBinding({ names, values, locked }: NameBindingParams & { loc
               setBindings((current) => ({ ...current, [picked]: index }));
               setPicked(null);
             }}
-            className={`rounded-sm border px-3 py-2 text-left font-mono text-[13px] transition-colors ${
+            className={`border-2 px-3 py-2 text-left font-mono text-[13px] transition-colors ${
               (shared[index] ?? 0) > 1
-                ? "border-healed bg-healed/5 text-ink"
-                : "border-hairline bg-panel text-ink-muted"
-            } ${picked !== null && !locked ? "hover:border-drill hover:text-ink" : ""}`}
+                ? "border-moss bg-moss/15 text-ink"
+                : "border-hairline bg-paper text-ink-mid"
+            } ${picked !== null && !locked ? "hover:border-rule hover:text-ink" : ""}`}
           >
             {value}
             {(shared[index] ?? 0) > 1 && (
-              <span className="text-healed ml-3 font-sans text-[11px]">
+              <span className="text-moss ml-3 font-sans text-[11px] font-semibold">
                 {shared[index]} names point here
               </span>
             )}
@@ -93,7 +93,7 @@ export function NameBinding({ names, values, locked }: NameBindingParams & { loc
         ))}
       </div>
 
-      <p className="text-ink-muted text-sm">
+      <p className="text-ink-mid text-[14px]">
         {anyShared
           ? "Two names, one value. A box cannot be in two places — a name pointing at something can."
           : "Point two names at the same value and see what a box model cannot explain."}

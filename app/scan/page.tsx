@@ -1,46 +1,45 @@
-import Link from "next/link";
 import { startFromSeedQuestion } from "@/app/actions/scan";
+import { Sheet } from "@/components/Sheet";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
 import { getGraph } from "@/lib/graphs";
 import { ancestors } from "@/lib/scan-engine/graph";
 
-/**
- * Pick the question that broke you.
- *
- * The concept count under each question is the first moment the tool shows it knows
- * something — "47 concepts beneath this, deepest is grade 5" says, before a single
- * question is asked, that there is a structure under here worth digging through.
- */
 const SUBJECT_LABELS: Record<string, string> = {
   math: "Mathematics",
   cs: "Computer science",
 };
 
-/** Grouped so a second subject reads as breadth rather than as three more questions. */
+/** Grouped so a second subject reads as breadth rather than three more questions. */
 function bySubject(): Record<string, typeof SEED_QUESTIONS> {
   const grouped: Record<string, typeof SEED_QUESTIONS> = {};
   for (const question of SEED_QUESTIONS) (grouped[question.subject] ??= []).push(question);
   return grouped;
 }
 
+/**
+ * Pick the question that broke you.
+ *
+ * The concept count under each one is the first moment the tool shows it knows something.
+ * "Forty-seven concepts beneath this, deepest reaches grade four" says, before a single
+ * question is asked, that there is a structure down there worth digging through.
+ */
 export default function SeedScreen() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-6 py-20">
-      <Link href="/" className="eyebrow text-ink-faint hover:text-ink-muted transition-colors">
-        ← Strata
-      </Link>
-
-      <h1 className="font-display mt-8 text-3xl leading-tight font-semibold text-balance sm:text-4xl">
+    <Sheet sheetRef="Sheet 2 · Select">
+      <h1 className="display text-3xl leading-tight font-semibold sm:text-[2.25rem]">
         Which one did you get wrong?
       </h1>
-      <p className="text-ink-muted mt-4 max-w-lg">
+      <p className="text-ink-mid mt-4 max-w-lg text-[17px]">
         Strata will not explain it. It will find out what broke underneath it.
       </p>
 
       {Object.entries(bySubject()).map(([subject, questions]) => (
-        <section key={subject} className="mt-10">
-          <p className="eyebrow text-ink-faint mb-3">{SUBJECT_LABELS[subject] ?? subject}</p>
-          <ul className="flex flex-col gap-3">
+        <section key={subject} className="mt-9">
+          <p className="label text-ink-faint border-hairline mb-3 border-b pb-1.5">
+            {SUBJECT_LABELS[subject] ?? subject}
+          </p>
+
+          <ul className="grid gap-3 sm:grid-cols-2">
             {questions.map((seed) => {
               const graph = getGraph(seed.subject, seed.targetNodeId);
               const beneath = ancestors(graph, seed.targetNodeId);
@@ -50,19 +49,19 @@ export default function SeedScreen() {
 
               return (
                 <li key={seed.id}>
-                  <form action={startFromSeedQuestion}>
+                  <form action={startFromSeedQuestion} className="h-full">
                     <input type="hidden" name="questionId" value={seed.id} />
                     <button
                       type="submit"
-                      className="border-hairline bg-panel hover:border-drill/60 hover:bg-raised w-full rounded-sm border p-5 text-left transition-all"
+                      className="border-hairline bg-paper-raised hover:border-rule flex h-full w-full flex-col border-2 p-4 text-left transition-colors"
                     >
-                      <p className="font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
+                      <p className="font-mono text-[14px] leading-relaxed whitespace-pre-wrap">
                         {seed.question}
                       </p>
-                      <p className="text-ink-faint mt-2 text-sm">{seed.verdict}</p>
-                      <p className="text-ink-faint mt-4 font-mono text-[11px]">
-                        <span className="text-drill">{beneath.size} concepts</span> beneath
-                        this · deepest reaches grade {deepest}
+                      <p className="text-ink-mid mt-2.5 text-[14px]">{seed.verdict}</p>
+                      <p className="label text-ink-faint border-hairline mt-auto border-t pt-2.5">
+                        <span className="text-rust">{beneath.size} concepts</span> beneath ·
+                        deepest gr {String(deepest).padStart(2, "0")}
                       </p>
                     </button>
                   </form>
@@ -73,10 +72,10 @@ export default function SeedScreen() {
         </section>
       ))}
 
-      <p className="text-ink-faint mt-10 text-xs">
+      <p className="text-ink-faint mt-9 text-[13px]">
         Typing your own question is coming. These are the seeded subjects, and every one of
         them runs the scan with no model calls at all.
       </p>
-    </main>
+    </Sheet>
   );
 }

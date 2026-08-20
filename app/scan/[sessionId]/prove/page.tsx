@@ -6,6 +6,7 @@ import { ProveCard } from "@/components/ProveCard";
 import { submitProof } from "@/app/actions/prove";
 import { replayScan } from "@/lib/session";
 import { SEED_QUESTIONS } from "@/data/seed/questions";
+import { Sheet } from "@/components/Sheet";
 
 export const dynamic = "force-dynamic";
 
@@ -51,12 +52,12 @@ export default async function ProveScreen({
   if (!seed) notFound();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-6 py-16">
-      <p className="eyebrow text-drill">Prove it</p>
-      <h1 className="font-display mt-5 text-2xl leading-snug font-semibold">
+    <Sheet stage="prove" sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}>
+      <p className="label text-rust">Prove it</p>
+      <h1 className="display mt-4 text-2xl leading-snug font-semibold sm:text-[1.9rem]">
         The question you failed at the start. Same question.
       </h1>
-      <p className="text-ink-muted mt-4 text-sm">
+      <p className="text-ink-mid mt-3 text-[15px]">
         {steps.length} concepts rebuilt, the deepest {years} years back.
       </p>
 
@@ -66,7 +67,7 @@ export default async function ProveScreen({
         options={seed.proveOptions.map(({ id, text }) => ({ id, text }))}
         action={submitProof}
       />
-    </main>
+    </Sheet>
   );
 }
 
@@ -84,51 +85,49 @@ function Sealed({
   rootLabel: string;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-6 py-16">
-      <p className="eyebrow text-healed">Fracture sealed</p>
+    <Sheet stage="prove" sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}>
+      <p className="label text-moss">Fracture sealed</p>
 
-      <h1 className="font-display mt-5 text-[clamp(2rem,6vw,3rem)] leading-tight font-extrabold text-balance">
+      <h1 className="display mt-4 text-[clamp(2rem,6vw,3rem)] leading-[1.02] font-extrabold">
         You used to get this wrong.
       </h1>
 
-      <p className="border-healed bg-panel mt-8 border-l-2 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
+      <p className="border-moss bg-paper-raised mt-7 border-l-4 py-4 pl-5 font-mono text-[15px] leading-relaxed whitespace-pre-wrap">
         {question}
       </p>
 
-      <dl className="border-hairline mt-8 grid grid-cols-3 gap-6 border-y py-5 font-mono text-xs">
-        <div>
-          <dt className="text-ink-faint">rebuilt</dt>
-          <dd className="text-healed mt-1 text-lg">{patched} concepts</dd>
-        </div>
-        <div>
-          <dt className="text-ink-faint">deepest</dt>
-          <dd className="text-healed mt-1 text-lg">{years} years back</dd>
-        </div>
-        <div>
-          <dt className="text-ink-faint">root</dt>
-          <dd className="text-ink mt-1 text-[13px] leading-snug">{rootLabel}</dd>
-        </div>
+      <dl className="border-rule mt-7 grid grid-cols-3 gap-6 border-y py-4">
+        {[
+          ["Rebuilt", `${patched} concepts`],
+          ["Deepest", `${years} years back`],
+          ["Root", rootLabel],
+        ].map(([term, value]) => (
+          <div key={term}>
+            <dt className="label text-ink-faint">{term}</dt>
+            <dd className="display mt-1 text-[15px] leading-snug font-semibold">{value}</dd>
+          </div>
+        ))}
       </dl>
 
-      <p className="text-ink-muted mt-8 max-w-lg leading-relaxed">
+      <p className="text-ink-mid mt-7 max-w-lg text-[16px] leading-relaxed">
         Nothing about this question changed. What changed is that the idea holding it up is
         no longer the version you learned by accident in grade {Math.max(1, 12 - years)}.
       </p>
 
-      <div className="mt-10 flex flex-wrap gap-4">
+      <div className="mt-9 flex flex-wrap items-center gap-5">
         <Link
           href="/scan"
-          className="bg-ink text-void hover:bg-drill rounded-sm px-6 py-3 text-sm font-semibold transition-colors"
+          className="display border-rule bg-rule text-paper hover:bg-rust border-2 px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors"
         >
           Scan another question
         </Link>
         <Link
           href={`/scan/${sessionId}/fracture`}
-          className="text-ink-faint hover:text-ink-muted self-center text-sm transition-colors"
+          className="label text-ink-faint hover:text-ink transition-colors"
         >
           See the fracture again
         </Link>
       </div>
-    </main>
+    </Sheet>
   );
 }

@@ -8,61 +8,147 @@ The obvious build of this product renders the 60-node prerequisite graph and loo
 impressively technical while being useless — our first prototype did exactly that, and
 testers closed the tab. The graph is server-side machinery.
 
-The learner sees three things, all of them immediately legible:
+The learner sees three things, all immediately legible:
 
 1. one question at a time, full width
-2. a depth gauge falling, labeled by **grade level**
-3. a result that is a five-line vertical list, not a tree
+2. a core log filling in beneath them, labelled by **grade**
+3. a result that is a five-line vertical chain, not a tree
 
-The full graph appears in exactly two places: the teacher view, and a "technical view"
-toggle for the curious.
+## Rule two
+
+> **It is printed, not lit.**
+
+The reference is a 1960s geological survey sheet: buff stock, a handful of flat spot inks,
+heavy rules, engineered labels, halftone where a solid would be too loud. That is not a
+mood board — it is the subject's own visual world. Stratigraphic cross-sections have been
+drawn this way for a century, so the drill and the fracture belong on the page rather than
+being decoration laid over a generic theme.
+
+The first build was obsidian-dark, and it was half right. Dark suited the drilling — you
+are underground, there is drama, the fracture glows. It actively fought everything after
+it. Repair is ten minutes of reading, thinking and dragging, and that is not work to do on
+black; the palette was quietly telling a student "this is an analysis tool" when it needed
+to say "sit down and work". One world, warm, readable for an hour.
 
 ## Palette
 
-A stratigraphic cross-section. The surface is recent — cool, sharp. Depth is old — warmer,
-grainier, like sediment. The fracture glows through the layers.
-
 ```css
---bg-void:    #07090E;   --strata-0: #1E2636;   /* recent */
---bg-panel:   #0E121B;   --strata-2: #2A2A35;
---bg-raised:  #151B27;   --strata-5: #402E1F;   /* oldest */
+--paper:        #E9E3D5   /* survey stock          */
+--paper-raised: #F3EEE2   /* lifted panels         */
+--paper-deep:   #DED6C4
+--rule:         #1A1714   /* print black           */
+--hairline:     #BDB4A0   /* borders only, never text */
 
---fracture:   #FF5A36;   /* the break        */
---drill:      #F5A623;   /* the bit          */
---healed:     #3DDC97;   /* sealed           */
---ink:        #ECEFF6;   --ink-muted: #8C96AC;
+--ink:          #1A1714   /* 13.95:1 on paper */
+--ink-mid:      #56504A   /*  6.21:1 */
+--ink-faint:    #6B645C   /*  4.56:1 */
+
+--rust:         #995332   /*  4.51:1 */
+--moss:         #596A4E   /*  4.56:1 */
+--fracture:     #BD321E   /*  4.51:1 — one element per screen, no more */
+--healed:       #35674A   /*  5.14:1 */
+--ochre:        #C9A227   /*  fills and rules only — 1.89:1, never type */
 ```
 
-`--fracture` appears on exactly one element per screen. Not on buttons, not on form errors.
-The scarcity is what gives it weight.
+Every ink value above clears 4.5:1 on the paper ground. That is checked rather than
+eyeballed, and it changed three of them: the colours a survey sheet actually prints are
+too light for small type, and this palette carries uppercase mono labels almost
+everywhere. `--ochre` did not survive as a text colour at all and is now fills only.
+
+### The stratigraphic ramp
+
+```
+--bed-12 #CCD4D9   pale slate — recent
+--bed-11 #BFC8C4
+--bed-10 #C5C6AB
+--bed-9  #CFC195
+--bed-8  #D4B480
+--bed-7  #CB9C6D
+--bed-6  #C0865B
+--bed-5  #AF714E
+--bed-4  #985B40   deep ochre-brown — ancient
+```
+
+Cool and pale at the surface, warm and dark with age — the convention a real survey sheet
+uses, which is why the core log needs no legend. Bed labels sit in a paper chip rather than
+directly on the bed: the deep units are dark enough that even near-black type falls under
+4.5:1 on them, and a boxed symbol is how a real sheet tags a unit anyway.
 
 ## Type
 
-| Role | Face |
-|---|---|
-| Display | Bricolage Grotesque (variable) |
-| Body | Inter |
-| Data, grade labels | JetBrains Mono |
+| Role | Face | Why |
+|---|---|---|
+| Display | **Archivo** (variable width axis) | A grotesque built for signage and print; the width axis lets the depth numeral set condensed like a sheet number |
+| Body | **Literata** | Drawn for long-form reading on screen. Repair steps are the longest text in the product |
+| Labels, data | **Space Mono** | Its forms come from 1960s–70s monospace; uppercase and letterspaced, it is the survey-sheet caption voice |
 
-Depth readouts are set very large — `clamp(3rem, 8vw, 6rem)` — with the variable axis pulled
-toward condensed. The number is the protagonist of the scan screen, not the question.
+## The sheet
+
+Every screen sits in the same frame — a title block, the drawing, a legend strip, and
+registration crosshairs at the corners.
+
+```
+ ✛ ────────────────────────────────────────── ✛
+   STRATA                 Mathematics · Log 8406
+ ══════════════════════════════════════════════
+                                       ┌──────┐
+   3/4 of a cake shared between 3.      │ 12 ▓ │
+   How much does each person get?       │ 11 ▓ │
+                                        │ 10 ▓ │
+   ┌────────┐  ┌────────┐               │ 09 ▓ │
+   │ 1  1/4 │  │ 2  1/3 │               │ 08 ▶ │
+   └────────┘  └────────┘               │ 07   │
+                                        │ 06   │
+                                        └──────┘
+ ──────────────────────────────────────────────
+   ● Scan ── ○ Fracture ── ○ Repair ── ○ Prove
+ ✛ ────────────────────────────────────────── ✛
+```
+
+Before this existed, each screen invented its own layout — a full-bleed hero here, a
+two-column split there, a centred column somewhere else — so moving between them felt like
+moving between three products, and nothing ever said where you were in the run. The legend
+strip fixes the second half: a student who can see "Prove" waiting at the end knows this
+finishes with the question they walked in with, which is worth knowing while answering
+question four.
+
+## Print artefacts
+
+Paper is not flat, and a light theme without texture reads as a repaint rather than a
+choice. Two layers do the work: a faint fibre grain across the whole page, and a halftone
+screen on anything that would otherwise be a solid block. Rules are 2px; hairlines 1px;
+nothing is rounded.
+
+## Core log
+
+Drawn the way a real core log is drawn, because the convention already carries the meaning:
+
+- **logged** — a bed you have drilled through, filled with its stratigraphic colour
+- **shaky** — logged, but the answer there was wrong: overlaid with a dense halftone
+- **bit** — where the drill is now, marked in the margin, pulsing
+- **unlogged** — blank paper. You have not reached it
+- **fracture** — a red break drawn across the bed
+- **sealed** — repaired, ticked
 
 ## Motion
 
 | Event | Treatment | Duration |
 |---|---|---|
-| Drill descends a layer | slide + 2px lateral shake + rock dust | 700ms |
-| Grade label changes | old digit up and out, new digit in | 300ms |
-| Fracture found | 80ms white flash → crack propagates → aftershake | 1.1s |
-| Damage chain reveals | rows appear **bottom to top**, 180ms apart, light running up the spine | 1.2s |
-| Layer seals | crack closes, `--fracture` → `--healed` | 600ms |
+| Bit drops a bed | column shudder, 2px lateral | 550ms |
+| Bed logged | fill transitions in | 500ms |
+| Cuttings | ink flecks thrown up, settling under gravity | ~1s |
+| Damage chain | rows appear **bottom to top**, 180ms apart | 1.2s |
+| Bed sealed | fill holds, tick prints | 500ms |
 
-`prefers-reduced-motion` disables shake and particles and keeps the fades.
+Bottom-to-top on the damage chain matters. Revealing downward reads as the tool searching;
+revealing upward reads as the damage spreading, which is what actually happened.
+
+`prefers-reduced-motion` disables the shudder and the cuttings and keeps the fades.
 
 ## Simulation registry
 
-Repair steps use hand-built interactive components. The model selects a template and fills
-its parameters — it never generates code.
+Repair steps use hand-built interactive components. The model picks a key and fills its
+parameters; it never generates code.
 
 | Key | Teaches | Interaction | Built |
 |---|---|---|---|
@@ -74,24 +160,21 @@ its parameters — it never generates code.
 
 `none` is a real option, not a fallback. Late-curriculum and procedural ideas — the chain
 rule, limits, integration by parts — have no honest manipulative in this catalogue, and
-forcing one on them teaches the wrong intuition and reads as padding. The author declines
-for those and reaches for a simulation everywhere it plausibly fits. Getting that balance
-right took two passes: the first version could not decline at all and put a number line
-under integration by parts; the second could, and started declining on unit fractions,
-which a fraction bar fits perfectly.
+forcing one teaches the wrong intuition and reads as padding. Getting the balance right
+took two passes: the first version could not decline at all and put a number line under
+integration by parts; the second could, and started declining on unit fractions, which a
+fraction bar fits perfectly.
 
 Every simulation obeys three contracts:
 
-1. **Something must be draggable.** No Play button. The learner's hand moves.
+1. **Something must be draggable or steppable.** No Play button. The learner's hand moves.
 2. **Two representations, visibly linked** — the picture and the notation change together.
    This is the actual pedagogical mechanism, not decoration.
-3. **It accepts a `misconceptionId`** and highlights precisely where that misconception
-   breaks down. The simulation targets the wrong idea the learner just revealed, rather than
-   illustrating the concept in general.
+3. **It starts in the state that breaks the misconception** the learner just revealed.
 
 ## Predict, then observe
 
-Sliders stay locked until the learner commits to a prediction:
+Controls stay locked until the learner commits to a prediction:
 
 > *If we go from 3 sharers to 6, does each person get more or less?*
 
@@ -100,6 +183,8 @@ difference between a toy and a lesson.
 
 ## Accessibility
 
-Contrast ≥ 4.5:1 throughout. State is never carried by color alone — the fracture has an
-icon and a label as well as a hue. Full keyboard navigation on probes (`1`–`4` to choose,
-`Enter` to commit). `prefers-reduced-motion` respected.
+Every text colour clears 4.5:1 on its ground, verified numerically. State is never carried
+by colour alone — the fracture has a drawn break and a label as well as a hue. Full
+keyboard navigation on probes (`1`–`4` to choose, `Enter` to commit). Range inputs are
+restyled but remain native inputs, so they keep their keyboard behaviour and ARIA roles.
+`prefers-reduced-motion` respected.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Sheet } from "@/components/Sheet";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { buildRepairPlan, completeRepairStep } from "@/app/actions/repair";
@@ -46,28 +47,33 @@ export default async function RepairScreen({
   const sealed = steps.filter((s) => s.passed).length;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl items-center gap-16 px-6 py-16 max-lg:flex-col max-lg:items-stretch">
-      <div className="flex-1">
-        <RepairStep
-          lesson={lesson}
-          stepIndex={current.order}
-          totalSteps={steps.length}
-          nodeLabel={node?.label ?? current.nodeId}
-          grade={node?.typicalGrade ?? 0}
-          sessionId={sessionId}
-          stepId={current.id}
-          action={completeRepairStep}
-        />
+    <Sheet
+      stage="repair"
+      wide
+      sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
+    >
+      <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">
+        <div>
+          <RepairStep
+            lesson={lesson}
+            stepIndex={current.order}
+            totalSteps={steps.length}
+            nodeLabel={node?.label ?? current.nodeId}
+            grade={node?.typicalGrade ?? 0}
+            sessionId={sessionId}
+            stepId={current.id}
+            action={completeRepairStep}
+          />
 
-        <Link
-          href={`/scan/${sessionId}/fracture`}
-          className="text-ink-faint hover:text-ink-muted mt-10 inline-block text-sm transition-colors"
-        >
-          ← Back to the fracture
-        </Link>
-      </div>
+          <Link
+            href={`/scan/${sessionId}/fracture`}
+            className="label text-ink-faint hover:text-ink mt-10 inline-block transition-colors"
+          >
+            ← Back to the fracture
+          </Link>
+        </div>
 
-      <DrillGauge
+        <DrillGauge
         grades={gradeLadder(state.graph)}
         currentGrade={node?.typicalGrade ?? null}
         visited={steps
@@ -76,15 +82,16 @@ export default async function RepairScreen({
             grade: state.graph.nodes[s.nodeId]?.typicalGrade ?? 0,
             correct: true,
           }))}
-        phase="healing"
-        fractureGrade={state.graph.nodes[step.rootId]?.typicalGrade}
-        className="border-hairline bg-panel/60 w-52 shrink-0 rounded-sm border p-4 max-lg:w-full"
-      />
+          phase="healing"
+          fractureGrade={state.graph.nodes[step.rootId]?.typicalGrade}
+          className="max-lg:max-w-[11rem]"
+        />
 
-      <span className="sr-only">
-        {sealed} of {steps.length} layers sealed
-      </span>
-    </main>
+        <span className="sr-only">
+          {sealed} of {steps.length} beds sealed
+        </span>
+      </div>
+    </Sheet>
   );
 }
 

@@ -3,12 +3,14 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A burst of rock dust when the drill drops a layer.
+ * Cuttings thrown up when the bit drops a bed.
  *
  * Canvas rather than DOM because this is dozens of short-lived particles per burst, and
- * the whole point is that it feels like something was displaced. It is decoration, so it
- * is also the first thing to go: with reduced motion requested, nothing is emitted at all
- * and the gauge still reads correctly without it.
+ * the point is that it feels like something was displaced. Coloured as ink flecks rather
+ * than glowing dust — on a printed sheet, anything that emits light reads as a mistake.
+ *
+ * It is decoration, so it is the first thing to go: with reduced motion requested nothing
+ * is emitted, and the log still reads correctly without it.
  */
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; size: number };
 
@@ -70,8 +72,8 @@ export function RockDust({ trigger, className }: { trigger: number; className?: 
         p.y += p.vy;
         p.vy += 0.06; // settles back down, like grit rather than smoke
         p.life -= 0.022;
-        ctx.globalAlpha = Math.max(0, p.life) * 0.7;
-        ctx.fillStyle = p.life > 0.6 ? "#f5a623" : "#8c96ac";
+        ctx.globalAlpha = Math.max(0, p.life) * 0.55;
+        ctx.fillStyle = p.life > 0.6 ? "#b0603a" : "#8a8177";
         ctx.fillRect(p.x, p.y, p.size, p.size);
       }
       ctx.globalAlpha = 1;

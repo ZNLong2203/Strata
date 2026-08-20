@@ -2,12 +2,15 @@ import { notFound, redirect } from "next/navigation";
 import { submitAnswer } from "@/app/actions/scan";
 import { DrillGauge, type Visited } from "@/components/DrillGauge";
 import { ProbeCard } from "@/components/ProbeCard";
+import { Sheet } from "@/components/Sheet";
 import { gradeLadder } from "@/lib/graphs";
 import { getProbe } from "@/lib/probes";
 import { replayScan } from "@/lib/session";
 import { MAX_PROBES } from "@/lib/scan-engine/types";
 
 export const dynamic = "force-dynamic";
+
+const SUBJECT_LABELS: Record<string, string> = { math: "Mathematics", cs: "Computer science" };
 
 export default async function ScanScreen({
   params,
@@ -33,8 +36,13 @@ export default async function ScanScreen({
   const currentGrade = state.graph.nodes[step.nodeId]?.typicalGrade ?? null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl items-center gap-16 px-6 py-16 max-lg:flex-col max-lg:items-stretch max-lg:justify-center">
-      <div className="flex flex-1 justify-center">
+    <Sheet
+      stage="scan"
+      wide
+      subject={SUBJECT_LABELS[session.subjectId]}
+      sheetRef={`Log ${sessionId.slice(0, 6).toUpperCase()}`}
+    >
+      <div className="grid gap-10 lg:grid-cols-[1fr_11rem] lg:gap-14">
         <ProbeCard
           probe={probe}
           sessionId={sessionId}
@@ -42,16 +50,16 @@ export default async function ScanScreen({
           estimate={estimateTotal(state.asked.length, state.entropyTrace.at(-1) ?? 4)}
           action={submitAnswer}
         />
-      </div>
 
-      <DrillGauge
-        grades={gradeLadder(state.graph)}
-        currentGrade={currentGrade}
-        visited={visited}
-        phase="drilling"
-        className="border-hairline bg-panel/60 w-52 shrink-0 rounded-sm border p-4 max-lg:w-full"
-      />
-    </main>
+        <DrillGauge
+          grades={gradeLadder(state.graph)}
+          currentGrade={currentGrade}
+          visited={visited}
+          phase="drilling"
+          className="max-lg:max-w-[11rem]"
+        />
+      </div>
+    </Sheet>
   );
 }
 
@@ -59,9 +67,9 @@ export default async function ScanScreen({
  * An honest estimate rather than a fixed denominator.
  *
  * Remaining uncertainty is the entropy of the posterior over where the fracture lies, and
- * a short-answer probe buys roughly 0.6 bits of it. So the count shown to the learner
- * falls as the search converges — and the tilde in "question 3 of ~5" is doing real work,
- * because a lucky answer genuinely can end the scan two questions early.
+ * a short-answer probe buys roughly 0.6 bits of it, so the count falls as the search
+ * converges. The tilde in "question 3 of ~5" is doing real work: a lucky answer genuinely
+ * can end the scan two questions early.
  */
 function estimateTotal(asked: number, entropy: number): number {
   const remaining = Math.max(1, Math.ceil(entropy / 0.6));

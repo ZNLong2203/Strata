@@ -1,0 +1,132 @@
+import Link from "next/link";
+
+/**
+ * The page frame every screen sits in.
+ *
+ * The previous build let each screen invent its own layout — a full-bleed hero here, a
+ * two-column split there, a centred column somewhere else — so moving between them felt
+ * like moving between three products, and nothing ever said where you were in the process.
+ * A survey sheet solves both by convention: a title block at the top, a legend strip at the
+ * bottom, registration marks at the corners, and the drawing in between.
+ */
+
+export type Stage = "scan" | "fracture" | "repair" | "prove";
+
+const STAGES: { key: Stage; label: string }[] = [
+  { key: "scan", label: "Scan" },
+  { key: "fracture", label: "Fracture" },
+  { key: "repair", label: "Repair" },
+  { key: "prove", label: "Prove" },
+];
+
+export function Sheet({
+  stage,
+  sheetRef,
+  subject,
+  wide,
+  children,
+}: {
+  /** Omitted on the landing and seed screens, which are not part of the run. */
+  stage?: Stage;
+  /** Right-hand side of the title block — session, subject, whatever identifies this run. */
+  sheetRef?: string;
+  subject?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh px-4 py-4 sm:px-8 sm:py-8">
+      <div
+        className={`border-rule relative mx-auto flex min-h-[calc(100dvh-2rem)] flex-col border-2 sm:min-h-[calc(100dvh-4rem)] ${
+          wide ? "max-w-6xl" : "max-w-4xl"
+        }`}
+      >
+        <RegistrationMarks />
+
+        <header className="border-rule flex items-baseline justify-between gap-4 border-b px-5 py-3 sm:px-8">
+          <Link
+            href="/"
+            className="display text-[15px] font-bold tracking-[0.2em] uppercase transition-opacity hover:opacity-60"
+          >
+            Strata
+          </Link>
+          <p className="label text-ink-faint text-right">
+            {[subject, sheetRef].filter(Boolean).join(" · ")}
+          </p>
+        </header>
+
+        <main className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12">
+          {children}
+        </main>
+
+        {stage && <StageStrip current={stage} />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Where you are, and what is still coming. Four steps is short enough to show the whole
+ * run — a student who can see "Prove" waiting at the end knows this ends with the question
+ * they walked in with, which is the thing worth knowing while answering probe four.
+ */
+function StageStrip({ current }: { current: Stage }) {
+  const index = STAGES.findIndex((s) => s.key === current);
+
+  return (
+    <nav className="border-rule border-t px-5 py-3 sm:px-8" aria-label="Progress">
+      <ol className="flex items-center gap-0">
+        {STAGES.map((s, i) => {
+          const done = i < index;
+          const active = i === index;
+
+          return (
+            <li key={s.key} className="flex flex-1 items-center gap-2 last:flex-none">
+              <span
+                className={`label flex items-center gap-1.5 whitespace-nowrap ${
+                  active ? "text-rust" : done ? "text-ink" : "text-ink-faint"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    active ? "bg-rust" : done ? "bg-ink" : "border-hairline border bg-transparent"
+                  }`}
+                />
+                {s.label}
+              </span>
+              {i < STAGES.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={`h-px flex-1 ${done ? "bg-ink" : "bg-hairline"}`}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Corner crosshairs, as on any printed sheet that had to be aligned on press. */
+function RegistrationMarks() {
+  const positions = [
+    "top-0 left-0 -translate-x-1/2 -translate-y-1/2",
+    "top-0 right-0 translate-x-1/2 -translate-y-1/2",
+    "bottom-0 left-0 -translate-x-1/2 translate-y-1/2",
+    "bottom-0 right-0 translate-x-1/2 translate-y-1/2",
+  ];
+
+  return (
+    <div aria-hidden="true">
+      {positions.map((position) => (
+        <span key={position} className={`text-ink-faint absolute ${position}`}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 0v14M0 7h14" stroke="currentColor" strokeWidth="1" />
+          </svg>
+        </span>
+      ))}
+    </div>
+  );
+}
