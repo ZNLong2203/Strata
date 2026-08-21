@@ -21,7 +21,7 @@ export default function Landing() {
             <br />
             You failed <span className="text-fracture">fractions</span>.
             <br />
-            <span className="text-ink-faint">Four years ago.</span>
+            <span className="text-ink-faint">Six years ago.</span>
           </h1>
 
           <p className="text-ink-mid mt-7 max-w-lg text-[17px] leading-relaxed">
@@ -41,11 +41,17 @@ export default function Landing() {
             >
               Start with a question you got wrong
             </Link>
+            {/* The second door, not a footnote.
+                This was a 10px faint-grey link with no underline, standing next to a filled
+                black button — present in the markup and invisible on the page. The class
+                view is the strongest thing here for a teacher, and nobody was finding it.
+                Outlined against the filled primary reads as second, which it is, without
+                reading as optional. */}
             <Link
               href="/teacher"
-              className="label text-ink-faint hover:text-rust underline-offset-4 transition-colors hover:underline"
+              className="display border-rule text-ink hover:bg-paper-deep border-2 px-6 py-3 text-sm font-bold tracking-wide uppercase transition-colors"
             >
-              Or see what a whole class looks like →
+              See a whole class →
             </Link>
           </div>
         </div>

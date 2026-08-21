@@ -54,7 +54,7 @@ export default function OpengraphImage() {
             <span>
               You failed <span style={{ color: "#BD321E" }}>fractions</span>.
             </span>
-            <span style={{ color: "#6B645C" }}>Four years ago.</span>
+            <span style={{ color: "#6B645C" }}>Six years ago.</span>
           </div>
           <div style={{ display: "flex", marginTop: 32, fontSize: 26, color: "#56504A", maxWidth: 700 }}>
             A learning diagnostic that drills backwards to find the concept that actually broke.
