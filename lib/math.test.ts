@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasMath, renderMath, typesetPlain } from "./math";
+import { hasMath, renderMath, repairJsonLatex, typesetPlain } from "./math";
 
 describe("math rendering", () => {
   it("renders a fraction as real markup, not as text", () => {
@@ -88,5 +88,45 @@ describe("unicode superscripts", () => {
 
   it("handles a superscript variable", () => {
     expect(typesetPlain("∫ x · eˣ dx")).toContain("e^{x}");
+  });
+});
+
+
+describe("LaTeX that JSON ate", () => {
+  // What JSON.parse actually hands back when a model writes a single backslash.
+  const ate = (code: number, rest: string) => String.fromCharCode(code) + rest;
+
+  it("restores the four commands JSON corrupts without complaining", () => {
+    expect(repairJsonLatex("$" + ate(0x0c, "rac{3}{4}") + "$")).toBe("$\\frac{3}{4}$");
+    expect(repairJsonLatex("$" + ate(0x08, "egin{cases}") + "$")).toBe("$\\begin{cases}$");
+    expect(repairJsonLatex("$2 " + ate(0x09, "imes") + " 3$")).toBe("$2 \\times 3$");
+    expect(repairJsonLatex("$a " + ate(0x0d, "ight)") + "$")).toBe("$a \\right)$");
+  });
+
+  it("leaves real newlines and tabs alone in code, where they belong", () => {
+    const snippet = "def f(n):\n\tif n == 0:\n\t\treturn 0";
+    expect(repairJsonLatex(snippet)).toBe(snippet);
+  });
+
+  it("walks nested objects and arrays, because probes hold both", () => {
+    const probe = {
+      prompt: "Which is $" + ate(0x0c, "rac{2}{5}") + "$?",
+      choices: [{ text: "$" + ate(0x0c, "rac{1}{2}") + "$", id: "a" }],
+    };
+    expect(repairJsonLatex(probe)).toEqual({
+      prompt: "Which is $\\frac{2}{5}$?",
+      choices: [{ text: "$\\frac{1}{2}$", id: "a" }],
+    });
+  });
+
+  it("is a no-op on content that was never damaged", () => {
+    const clean = "Simplify $\\frac{x^2 + 3x}{x + 3}$ fully.";
+    expect(repairJsonLatex(clean)).toBe(clean);
+  });
+
+  it("renders as real markup once repaired, which is the point", () => {
+    const html = renderMath(repairJsonLatex("$" + ate(0x0c, "rac{3}{4}") + "$"));
+    expect(html).toContain("katex");
+    expect(html).not.toContain("rac{3}{4}");
   });
 });

@@ -152,6 +152,7 @@ npm run dev
 npm test                          # 44 tests — no database, no API key required
 npm run sim:scan math reciprocal  # drive the engine against a simulated learner
 npm run verify:offline            # prove the diagnosis runs with the model unreachable
+npm run repair:latex              # restore LaTeX backslashes JSON.parse swallowed
 npm run spend                     # where the model calls went, by day and by kind
 npm run seed                      # load the reviewed graphs and author their probes
 npm run seed:classroom            # scan a demo cohort for /teacher. No model calls

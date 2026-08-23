@@ -1,6 +1,8 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import * as z from "zod/v4";
 
+import { repairJsonLatex } from "@/lib/math";
+
 /**
  * Every model call in Strata goes through this one helper.
  *
@@ -103,7 +105,7 @@ export async function structured<T extends z.ZodType>(args: {
 
       const text = response.text;
       if (!text) throw new Error("empty response");
-      return schema.parse(JSON.parse(text)) as z.infer<T>;
+      return schema.parse(repairJsonLatex(JSON.parse(text))) as z.infer<T>;
     } catch (error) {
       lastError = error;
       // Constrained decoding rarely fails, but a schema violation or a transient 5xx is

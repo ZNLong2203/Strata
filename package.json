@@ -17,7 +17,8 @@
     "seed": "tsx --env-file-if-exists=.env scripts/seed-db.ts",
     "verify:offline": "tsx --env-file-if-exists=.env scripts/verify-offline.ts",
     "spend": "tsx --env-file-if-exists=.env scripts/spend.ts",
-    "seed:classroom": "tsx --env-file-if-exists=.env scripts/seed-classroom.ts"
+    "seed:classroom": "tsx --env-file-if-exists=.env scripts/seed-classroom.ts",
+    "repair:latex": "tsx --env-file-if-exists=.env scripts/repair-latex.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.0",

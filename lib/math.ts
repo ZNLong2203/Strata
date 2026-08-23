@@ -171,3 +171,47 @@ function convert(text: string): string {
 
 /** Typeset plain mathematical text, leaving prose and anything already typeset alone. */
 export const typesetPlain = (text: string): string => convert(text);
+
+/**
+ * Put back the backslash JSON ate.
+ *
+ * A model writing LaTeX inside a JSON string emits `"$\frac{3}{4}$"`. `\f` is a legal JSON
+ * escape — form feed — so `JSON.parse` hands back a form feed followed by `rac{3}{4}`
+ * without complaint, and KaTeX prints a red error where a fraction should be. Nothing
+ * throws, nothing is logged, and the value looks correct in a debugger until you check the
+ * code points. `\times`, `\neq`, `\begin` and `\right` go the same way, through tab,
+ * newline, backspace and carriage return. `\sqrt` and `\alpha` are the lucky ones: those
+ * are *invalid* JSON escapes, so the parse fails loudly and the request is retried.
+ *
+ * Form feed and backspace never occur in this content for any other reason, so they are
+ * restored everywhere. Tab, newline and carriage return are ordinary inside the code
+ * snippets probes carry, so those are restored only between `$...$`, where a raw control
+ * character cannot have been intended.
+ */
+const ALWAYS: [number, string][] = [
+  [0x0c, "\\f"],
+  [0x08, "\\b"],
+];
+const IN_MATH: [number, string][] = [
+  [0x09, "\\t"],
+  [0x0a, "\\n"],
+  [0x0d, "\\r"],
+];
+
+const swap = (text: string, table: [number, string][]): string =>
+  table.reduce((acc, [code, latex]) => acc.split(String.fromCharCode(code)).join(latex), text);
+
+function repairString(text: string): string {
+  return swap(text, ALWAYS).replace(/\$[^$]*\$/g, (span) => swap(span, IN_MATH));
+}
+
+export function repairJsonLatex<T>(value: T): T {
+  if (typeof value === "string") return repairString(value) as T;
+  if (Array.isArray(value)) return value.map(repairJsonLatex) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, repairJsonLatex(v)]),
+    ) as T;
+  }
+  return value;
+}

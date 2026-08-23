@@ -94,6 +94,7 @@ docs/
 | `npm run seed:classroom` | Scan a demo cohort through the real engine. No model calls |
 | `npm run sim:scan <subject> [node]` | Drive the engine against a simulated learner |
 | `npm run verify:offline` | Prove the diagnosis runs with the model unreachable |
+| `npm run repair:latex` | Put back backslashes `JSON.parse` ate out of authored LaTeX |
 | `npm run spend` | Where the model calls went, by day and by kind |
 | `npx tsx scripts/enrich-seed.ts <subject>` | One-off: bring every node to three misconceptions |
 | `npx tsx scripts/rate-fragility.ts <subject>` | One-off: rank concepts by how silently they fail |
