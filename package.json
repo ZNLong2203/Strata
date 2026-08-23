@@ -13,11 +13,11 @@
     "test:watch": "vitest",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "sim:scan": "tsx scripts/sim-scan.ts",
-    "seed": "tsx scripts/seed-db.ts",
-    "verify:offline": "tsx scripts/verify-offline.ts",
-    "spend": "tsx scripts/spend.ts",
-    "seed:classroom": "tsx scripts/seed-classroom.ts"
+    "sim:scan": "tsx --env-file-if-exists=.env scripts/sim-scan.ts",
+    "seed": "tsx --env-file-if-exists=.env scripts/seed-db.ts",
+    "verify:offline": "tsx --env-file-if-exists=.env scripts/verify-offline.ts",
+    "spend": "tsx --env-file-if-exists=.env scripts/spend.ts",
+    "seed:classroom": "tsx --env-file-if-exists=.env scripts/seed-classroom.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.0",
