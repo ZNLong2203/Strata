@@ -21,9 +21,7 @@
     "repair:latex": "tsx --env-file-if-exists=.env scripts/repair-latex.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.71.0",
     "@google/genai": "^2.18.0",
-    "clsx": "^2.1.1",
     "drizzle-orm": "^0.44.5",
     "katex": "^0.18.4",
     "motion": "^12.23.12",
