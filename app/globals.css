@@ -134,6 +134,19 @@ body {
 }
 .shudder { animation: bit-shudder 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
+/* An indeterminate bar for work whose length nobody can promise: the bit travels the
+   width of the hole and starts again. The travel deliberately stops short of clearing the
+   track at either end — a sweep that runs fully off-screen leaves frames where the bar
+   reads as empty, which is the exact impression the whole thing exists to avoid. The track
+   itself is screened rather than blank for the same reason. Reduced-motion stops the
+   animation, which is why the message beside it and the button's own label carry the state
+   too. */
+@keyframes bore {
+  0% { transform: translateX(-55%); }
+  100% { transform: translateX(205%); }
+}
+.bore { animation: bore 1.5s cubic-bezier(0.45, 0, 0.35, 1) infinite; }
+
 @keyframes ink-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }

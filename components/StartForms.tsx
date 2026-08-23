@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
 import type { StartState } from "@/app/actions/start";
 
 /**
@@ -45,7 +44,7 @@ function PhotoEntry({
   action: (previous: StartState, formData: FormData) => Promise<StartState>;
   sampleAction: (previous: StartState, formData: FormData) => Promise<StartState>;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
   const [filename, setFilename] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -67,13 +66,7 @@ function PhotoEntry({
               if (event.target.files?.length) event.target.form?.requestSubmit();
             }}
           />
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="display border-rule hover:bg-rule hover:text-paper border-2 px-6 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors"
-          >
-            Choose a photo
-          </button>
+          <PhotoButton onPick={() => inputRef.current?.click()} pending={pending} />
           <p className="text-ink-mid max-w-sm text-[14px]">
             {filename
               ? filename
@@ -82,6 +75,7 @@ function PhotoEntry({
         </div>
 
         <Pending
+          pending={pending}
           idle=""
           working="Reading the page…"
           slow="Still reading — a dense page takes a few seconds."
@@ -106,7 +100,7 @@ function SampleRun({
 }: {
   action: (previous: StartState, formData: FormData) => Promise<StartState>;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
 
   return (
     <form action={formAction} className="border-hairline mt-4 border-t pt-4">
@@ -119,10 +113,11 @@ function SampleRun({
         />
         <div className="flex-1">
           <p className="text-ink-mid text-[14px]">No marked homework to hand?</p>
-          <SampleSubmit />
+          <SampleSubmit pending={pending} />
         </div>
       </div>
       <Pending
+        pending={pending}
         idle=""
         working="Reading the sample…"
         slow="Still reading — nearly there."
@@ -132,8 +127,7 @@ function SampleRun({
   );
 }
 
-function SampleSubmit() {
-  const { pending } = useFormStatus();
+function SampleSubmit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -150,7 +144,7 @@ function TextEntry({
 }: {
   action: (previous: StartState, formData: FormData) => Promise<StartState>;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
 
   return (
     <form action={formAction} className="border-rule bg-paper-raised border-2 p-5">
@@ -170,11 +164,12 @@ function TextEntry({
       />
 
       <div className="mt-3.5 flex flex-wrap items-center gap-4">
-        <Submit />
+        <Submit pending={pending} />
         <p className="label text-ink-faint">Mathematics · Computer science</p>
       </div>
 
       <Pending
+        pending={pending}
         idle=""
         working="Finding where this sits…"
         slow="This skill is not on the map yet — surveying it. About a minute, and only ever once: the next person to ask gets it instantly."
@@ -184,8 +179,7 @@ function TextEntry({
   );
 }
 
-function Submit() {
-  const { pending } = useFormStatus();
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -198,6 +192,29 @@ function Submit() {
 }
 
 /**
+ * The control you pressed has to be the thing that changes.
+ *
+ * This was a plain `type="button"` with a fixed label, so choosing a file left it looking
+ * exactly as it had a moment earlier — and the only sign anything was happening was a
+ * progress strip further down the card, easy to miss and easy to be scrolled past. Two
+ * people in a row read the silence as a crash. Every other button on this page already
+ * reported its own state; this one, the one almost everybody presses first, did not.
+ */
+function PhotoButton({ onPick, pending }: { onPick: () => void; pending: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={pending}
+      aria-busy={pending}
+      className="display border-rule hover:bg-rule hover:text-paper disabled:border-hairline disabled:text-ink-faint disabled:hover:bg-transparent border-2 px-6 py-2.5 text-sm font-bold tracking-wide uppercase transition-colors"
+    >
+      {pending ? "Reading the page…" : "Choose a photo"}
+    </button>
+  );
+}
+
+/**
  * A wait that explains itself.
  *
  * Locating usually takes two seconds and occasionally takes a minute, and which one you get
@@ -205,8 +222,17 @@ function Submit() {
  * for the worst case, the message changes at six seconds to say what the long case actually
  * is — a wait someone understands is a different experience from the same wait in silence.
  */
-function Pending({ idle, working, slow }: { idle: string; working: string; slow: string }) {
-  const { pending } = useFormStatus();
+function Pending({
+  pending,
+  idle,
+  working,
+  slow,
+}: {
+  pending: boolean;
+  idle: string;
+  working: string;
+  slow: string;
+}) {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -223,8 +249,10 @@ function Pending({ idle, working, slow }: { idle: string; working: string; slow:
 
   return (
     <div className="border-hairline mt-4 border-t pt-3">
-      <div className="border-rule h-2.5 w-full max-w-xs border">
-        <div className="bg-rust halftone-dense h-full w-1/3 animate-pulse" />
+      {/* Advancing, not pulsing. A bar that fades in and out at a third of the width never
+          moves, and a strip that does not move reads as stuck rather than as working. */}
+      <div className="border-rule halftone h-2.5 w-full max-w-xs overflow-hidden border">
+        <div className="bg-rust bore h-full w-2/5" />
       </div>
       <p className="text-ink-mid mt-2.5 max-w-md text-[14px] leading-relaxed">
         {elapsed > 6000 ? slow : working}
