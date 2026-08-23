@@ -54,6 +54,7 @@ export function RepairStep({
   const [answer, setAnswer] = useState("");
 
   const wasWrong = predicted !== null && predicted !== lesson.predictAnswerIndex;
+  const hasSim = lesson.simTemplate !== "none" && lesson.simTemplate !== "";
 
   return (
     <section className="flex flex-col gap-7">
@@ -106,18 +107,27 @@ export function RepairStep({
           })}
         </div>
 
+        {/* Choosing no simulation is a correct answer for an abstract idea, so this line
+            has to know which lesson it is on. It used to say "drag it and watch where it
+            breaks" every time, including on the steps with nothing to drag — a promise the
+            page then failed to keep, which reads as a broken feature rather than as a
+            deliberately plain step. */}
         {phase !== "predict" && (
           <p className={`text-[14px] ${wasWrong ? "text-rust" : "text-ink-faint"}`}>
-            {wasWrong
-              ? "That is the version worth losing. Drag it and watch where it breaks."
-              : "Right — now watch why, so it stays right under pressure."}
+            {hasSim
+              ? wasWrong
+                ? "That is the version worth losing. Drag it and watch where it breaks."
+                : "Right — now watch why, so it stays right under pressure."
+              : wasWrong
+                ? "That is the version worth losing. Read the line at the top once more — it is the whole repair — then do one yourself."
+                : "Right. Now do one yourself, with no options to pick from."}
           </p>
         )}
       </div>
 
       {/* ── Observe ─────────────────────────────────────────────── */}
       {/* Some ideas have no honest manipulative, and the author is allowed to say so. */}
-      {lesson.simTemplate !== "none" && lesson.simTemplate !== "" && (
+      {hasSim && (
         <div className={phase === "predict" ? "pointer-events-none opacity-40" : ""}>
           <SimSurface
             template={lesson.simTemplate}
